@@ -1,0 +1,19 @@
+# PostgreSQL + pgvector 컨테이너 (게시글과 임베딩 벡터를 한 DB에 둔다)
+# 실행: docker compose up -d      중지: docker compose down
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: ai-forum-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-forum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-forum}
+      POSTGRES_DB: ${POSTGRES_DB:-forum}
+      TZ: Asia/Seoul
+      PGTZ: Asia/Seoul
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
