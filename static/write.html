@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>글쓰기 - AI 게시판 도우미</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>글쓰기</h1>
+    <form id="write-form">
+      <label>제목 <input name="title" required maxlength="200" placeholder="질문이나 주제를 한 줄로"></label>
+      <label>작성자 <input name="author" maxlength="50" placeholder="익명"></label>
+      <label>태그 <span class="hint">쉼표로 구분 (예: 운영체제, 스레드)</span>
+        <input name="tags" placeholder="운영체제, 스레드"></label>
+      <label>본문 <textarea name="body" class="tall" required placeholder="마크다운으로 쓸 수 있습니다"></textarea></label>
+
+      <!-- 과제 문서 10절 통합 시나리오: "AI로 점검" 결과가 여기에 나온다. Day 5에 /api/agent/run 과 연결 -->
+      <div id="review" class="panel placeholder">
+        "AI로 점검"은 Day 5에 Agent와 연결됩니다. 중복 가능성, 관련 게시글, 추천 제목·태그를 여기에 보여 줄 예정입니다.
+      </div>
+
+      <p id="error" class="error"></p>
+      <div class="actions">
+        <button id="review-btn" type="button" disabled title="Day 5에 Agent와 연결 예정">AI로 점검</button>
+        <button class="primary" type="submit">저장</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    renderNav("write");
+
+    document.getElementById("write-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const errorBox = document.getElementById("error");
+      errorBox.textContent = "";
+      try {
+        const post = await api("/api/posts", {
+          method: "POST",
+          body: {
+            title: form.title.value,
+            author: form.author.value,
+            tags: form.tags.value,
+            body: form.body.value,
+          },
+        });
+        location.href = `/post.html?id=${post.id}`;
+      } catch (e) {
+        errorBox.textContent = e.message;
+      }
+    });
+  </script>
+</body>
+</html>

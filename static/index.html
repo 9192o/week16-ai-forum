@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>게시글 목록 - AI 게시판 도우미</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>게시글 목록</h1>
+    <div class="toolbar">
+      <span id="summary"></span>
+      <a href="/write.html"><button class="primary" type="button">글쓰기</button></a>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>제목</th>
+          <th class="nowrap">작성자</th>
+          <th>태그</th>
+          <th class="nowrap">작성일</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    renderNav("list");
+
+    const tag = new URLSearchParams(location.search).get("tag");
+    const rows = document.getElementById("rows");
+    const summary = document.getElementById("summary");
+
+    async function load() {
+      try {
+        const query = tag ? `?tag=${encodeURIComponent(tag)}` : "";
+        const { posts, count } = await api(`/api/posts${query}`);
+
+        summary.replaceChildren(
+          tag ? el("span", {}, `#${tag} 태그 글 ${count}개 · `, el("a", { href: "/" }, "전체 보기")) : `전체 ${count}개`);
+
+        if (count === 0) {
+          rows.replaceChildren(el("tr", {}, el("td", { colspan: 4, class: "empty" }, "게시글이 없습니다")));
+          return;
+        }
+        rows.replaceChildren(...posts.map((p) => el("tr", {},
+          el("td", { class: "title" },
+            el("a", { href: `/post.html?id=${p.id}` }, p.title),
+            p.comment_count ? el("span", { class: "count" }, `[${p.comment_count}]`) : null,
+            sourceBadge(p.source)),
+          el("td", { class: "nowrap" }, p.author),
+          el("td", {}, tagChips(p.tags)),
+          el("td", { class: "nowrap" }, formatDate(p.created_at)),
+        )));
+      } catch (e) {
+        showError(summary, e.message);
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 도우미 - AI 게시판 도우미</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>AI 도우미</h1>
+    <!-- 과제 문서 5절·7절: 질문 입력창, 답변 영역, 참고 게시글 목록. Day 3에 /api/rag/ask 와 연결 -->
+    <form id="ask-form">
+      <label>질문 <textarea name="question" required placeholder="예: 프로세스와 스레드 차이를 설명한 글을 찾아줘"></textarea></label>
+      <div class="actions">
+        <button class="primary" type="submit" disabled title="Day 3에 RAG와 연결 예정">질문하기</button>
+      </div>
+    </form>
+
+    <h2>답변</h2>
+    <div id="answer" class="panel placeholder">Day 3(RAG 질의응답)에 연결됩니다.</div>
+
+    <h2>참고 게시글</h2>
+    <div id="sources" class="panel placeholder">답변에 사용한 게시글의 번호와 제목이 여기에 표시됩니다.</div>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    renderNav("assistant");
+  </script>
+</body>
+</html>

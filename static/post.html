@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>게시글 - AI 게시판 도우미</title>
+  <link rel="stylesheet" href="/style.css">
+  <!-- 본문 마크다운 렌더링 (DOMPurify 로 위험한 HTML 제거) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+</head>
+<body>
+  <main>
+    <article id="post"></article>
+
+    <section>
+      <div class="toolbar">
+        <h2>AI 요약</h2>
+        <!-- 과제 문서 5절: 상세 화면에 AI 요약 버튼. Day 4 summarize_thread 와 연결 예정 -->
+        <button id="summarize" type="button" disabled title="Day 4에 summarize_thread tool과 연결 예정">AI 요약</button>
+      </div>
+      <div id="summary" class="panel placeholder">AI 요약은 Day 4(MCP tool)에 연결됩니다.</div>
+    </section>
+
+    <section>
+      <h2 id="comment-title">댓글</h2>
+      <div id="comments"></div>
+      <form id="comment-form">
+        <label>작성자 <input name="author" placeholder="익명" maxlength="50"></label>
+        <label>댓글 <textarea name="body" required placeholder="댓글을 입력하세요"></textarea></label>
+        <p id="comment-error" class="error"></p>
+        <div class="actions"><button class="primary" type="submit">댓글 등록</button></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    renderNav("list");
+
+    const id = new URLSearchParams(location.search).get("id");
+    const postBox = document.getElementById("post");
+    const commentsBox = document.getElementById("comments");
+    const commentTitle = document.getElementById("comment-title");
+
+    function renderComments(comments) {
+      commentTitle.textContent = `댓글 ${comments.length}개`;
+      if (comments.length === 0) {
+        commentsBox.replaceChildren(el("p", { class: "empty" }, "아직 댓글이 없습니다"));
+        return;
+      }
+      commentsBox.replaceChildren(...comments.map((c) => el("div", { class: "comment" },
+        el("div", { class: "meta" }, el("strong", {}, c.author), formatDate(c.created_at), sourceBadge(c.source)),
+        el("p", {}, c.body))));
+    }
+
+    async function load() {
+      if (!id) return showError(postBox, "게시글 번호가 없습니다");
+      try {
+        const post = await api(`/api/posts/${id}`);
+        document.title = `${post.title} - AI 게시판 도우미`;
+        const body = el("div", { class: "post-body" });
+        renderMarkdown(body, post.body);
+        postBox.replaceChildren(
+          el("h1", {}, post.title, sourceBadge(post.source)),
+          el("div", { class: "meta" },
+            el("span", {}, `#${post.id}`), el("strong", {}, post.author), formatDate(post.created_at), tagChips(post.tags)),
+          body);
+        renderComments(post.comments);
+      } catch (e) {
+        showError(postBox, e.message);
+      }
+    }
+
+    document.getElementById("comment-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const errorBox = document.getElementById("comment-error");
+      errorBox.textContent = "";
+      try {
+        await api(`/api/posts/${id}/comments`, {
+          method: "POST",
+          body: { author: form.author.value, body: form.body.value },
+        });
+        form.body.value = "";
+        const post = await api(`/api/posts/${id}`);
+        renderComments(post.comments);
+      } catch (e) {
+        errorBox.textContent = e.message;
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>
