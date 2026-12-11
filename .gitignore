@@ -1,0 +1,30 @@
+# Local environment and tools
+.env
+.env.*
+!.env.example
+/.serena/
+
+# React and TypeScript
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Python and pytest
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases, models, and logs
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.gguf
+*.log
