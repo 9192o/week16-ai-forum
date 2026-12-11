@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-Day 1 개발 환경을 구성했다. React 시작 화면은 `GET /api/health`를 호출해 FastAPI와 SQLite 연결 상태를 표시한다. 게시글·댓글 CRUD, 검색·태그 필터, 게시글 시드 30개 이상은 Day 1에 구현할 범위다. 글과 댓글은 계정 없이 작성하고, 각각의 작성 비밀번호로 수정·삭제하는 방식으로 설계했다. [게시판 기능과 API 명세](docs/FEATURES_FORUM.md)
+Day 1 개발 환경과 SQLite 스키마 초기화를 구현했다. React 시작 화면은 `GET /api/health`를 호출해 FastAPI와 SQLite 연결 상태를 표시한다. 다음 작업은 게시글 시드 30개 이상을 추가하는 것이다. 게시글·댓글 CRUD와 검색·태그 필터도 Day 1 구현 범위에 포함된다. 글과 댓글은 계정 없이 작성하고, 각각의 작성 비밀번호로 수정·삭제하는 방식으로 설계했다. [게시판 기능과 API 명세](docs/FEATURES_FORUM.md)
 
 ## 로컬 실행
 
@@ -15,8 +15,11 @@ Node.js 22.12 이상, npm, Python 3.12 이상, uv가 필요하다. 레포 루트
 ```powershell
 cd backend
 uv sync --locked
+uv run --no-sync python -m app.db
 uv run --no-sync uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
+
+`python -m app.db`는 `db/schema.sql`을 실행해 `db/forum.sqlite3`에 `posts`, `comments`, `post_tags` 테이블을 생성한다. 같은 명령을 다시 실행해도 기존 데이터는 유지된다.
 
 **프런트엔드**
 
@@ -34,7 +37,7 @@ Windows 외 환경에서는 `npm.cmd` 대신 `npm`을 사용한다.
 | `http://127.0.0.1:8000/docs` | FastAPI 대화형 API 문서 |
 | `http://127.0.0.1:8000/api/health` | 백엔드와 SQLite 연결 확인 |
 
-Vite는 `/api` 요청을 백엔드로 전달한다. SQLite 파일은 첫 연결 시 `backend/forum.sqlite3`에 생성된다. 빌드 명령과 uv 캐시 오류 대응 방법은 실행 가이드에 있다. [개발 환경 가이드](docs/DEVELOPMENT.md)
+Vite는 `/api` 요청을 백엔드로 전달한다. 프런트엔드 타입 검사와 빌드는 `frontend/`에서 `npm.cmd run build`로 실행한다.
 
 ## 레포 구조
 
@@ -42,4 +45,5 @@ Vite는 `/api` 요청을 백엔드로 전달한다. SQLite 파일은 첫 연결 
 | --- | --- |
 | `frontend/` | React·TypeScript 화면과 Vite 개발 서버 설정 |
 | `backend/` | FastAPI 앱, SQLite 연결 코드, Python 의존성 |
-| `docs/` | 프로젝트 목표, 게시판 명세, 개발 환경 가이드 |
+| `db/` | SQLite 스키마와 로컬에서 생성되는 DB 파일 |
+| `docs/` | 프로젝트 목표와 기능 명세 |
