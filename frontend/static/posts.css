@@ -29,6 +29,10 @@ h1 { margin: 0; font-size: clamp(1.55rem, 4vw, 2.25rem); }
 .pagination { display: flex; align-items: center; gap: 0.65rem; }
 .list-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .pagination span { min-width: 4rem; text-align: center; font-size: 0.875rem; }
+.page-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
+.page-links:empty { display: none; }
+.page-links button[aria-current="page"] { background: #23563e; border-color: #23563e; color: #fff; }
+.post-body a { color: #23563e; text-underline-offset: 0.2em; }
 button {
     border: 1px solid #b5c5bb;
     border-radius: 0.45rem;
@@ -123,5 +127,8 @@ a.primary { border-radius: 0.45rem; padding: 0.45rem 0.75rem; text-decoration: n
 .comment-list { margin: 1rem 0 0; list-style: none; padding: 0; }
 .comment-list li { border-top: 1px solid #e9eeea; padding: 1rem 0 0; margin-top: 1rem; }
 .comment-body { margin: 0.35rem 0 0; }
+.record-actions, .inline-comment-form { margin-top: 0.75rem; }
+.record-actions[hidden] { display: none; }
+.secondary-link { color: #23563e; text-underline-offset: 0.2em; }
 #post-status:empty { display: none; }
 #no-comments[hidden] { display: none; }

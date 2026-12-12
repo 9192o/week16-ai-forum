@@ -1,8 +1,9 @@
 import sqlite3
+from secrets import token_urlsafe
 from pathlib import Path
 
 import click
-from flask import Flask, abort, render_template, request
+from flask import Flask, abort, render_template, request, session
 
 from . import db
 
@@ -17,21 +18,33 @@ def create_app(config=None):
         template_folder=str(FRONTEND / "templates"),
         static_folder=str(FRONTEND / "static"),
     )
-    app.config.from_mapping(DATABASE=Path(app.instance_path) / "forum.sqlite3")
+    app.config.from_mapping(
+        DATABASE=Path(app.instance_path) / "forum.sqlite3", SESSION_COOKIE_SAMESITE="Lax",
+    )
     if config is not None:
         app.config.update(config)
 
-    db.init_db(app.config["DATABASE"])
+    secret = db.init_db(app.config["DATABASE"])
+    if not app.secret_key:
+        app.secret_key = secret
     app.teardown_appcontext(db.close_db)
     app.add_url_rule("/", view_func=posts_page)
     app.add_url_rule("/posts/new", view_func=post_create_page)
     app.add_url_rule("/posts/<int:post_id>", view_func=post_detail_page)
+    app.add_url_rule("/posts/<int:post_id>/edit", view_func=post_edit_page)
     app.add_url_rule("/api/posts", view_func=list_posts)
     app.add_url_rule("/api/posts", view_func=create_post, methods=["POST"])
     app.add_url_rule("/api/posts/<int:post_id>", view_func=get_post)
+    app.add_url_rule("/api/posts/<int:post_id>", endpoint="update_post", view_func=create_post, methods=["PUT"])
+    app.add_url_rule("/api/posts/<int:post_id>", view_func=delete_post, methods=["DELETE"])
     app.add_url_rule(
         "/api/posts/<int:post_id>/comments", view_func=create_comment, methods=["POST"]
     )
+    app.add_url_rule(
+        "/api/posts/<int:post_id>/comments/<int:comment_id>",
+        view_func=manage_comment, methods=["PUT", "DELETE"],
+    )
+    app.register_error_handler(403, permission_denied)
     app.register_error_handler(404, post_not_found)
     app.register_error_handler(500, internal_error)
     app.cli.command("seed")(seed)
@@ -50,6 +63,13 @@ def post_detail_page(post_id):
     return render_template("post_detail.html", post_id=post_id)
 
 
+def post_edit_page(post_id):
+    post = owned_detail(post_id)
+    if not post["can_edit"]:
+        abort(403)
+    return render_template("post_create.html", post=post), 200, {"Cache-Control": "no-store"}
+
+
 def seed():
     try:
         added, skipped = db.seed_posts()
@@ -63,15 +83,16 @@ def list_posts():
     if not page.isascii() or not page.isdecimal() or not (page := page.lstrip("0")):
         return {"message": "페이지 번호는 1 이상의 정수여야 해요."}, 400
 
-    # An offset beyond SQLite's integer range cannot select any row.
-    if len(page) > 19 or (offset := (int(page) - 1) * POSTS_PER_PAGE) > 2**63 - 1:
-        return {"posts": [], "has_next": False}
+    offset = (int(page) - 1) * POSTS_PER_PAGE if len(page) <= 19 else 2**63
+    posts, total = db.list_posts(limit=POSTS_PER_PAGE, offset=offset)
+    return {
+        "posts": posts,
+        "has_next": offset + POSTS_PER_PAGE < total,
+        "total_pages": (total + POSTS_PER_PAGE - 1) // POSTS_PER_PAGE,
+    }
 
-    posts = db.list_posts(limit=POSTS_PER_PAGE + 1, offset=offset)
-    return {"posts": posts[:POSTS_PER_PAGE], "has_next": len(posts) > POSTS_PER_PAGE}
 
-
-def create_post():
+def create_post(post_id=None):
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return {"message": "요청 내용을 JSON 객체로 보내 주세요."}, 400
@@ -99,8 +120,11 @@ def create_post():
     if field_errors or unknown_fields:
         return invalid_fields(field_errors, unknown_fields)
 
-    post_id = db.create_post(title, body, author or "익명", tags)
-    return {"id": post_id}, 201
+    if post_id is None:
+        return {"id": db.create_post(title, body, author or "익명", tags, writer_id())}, 201
+    if not db.update_post(checked_id(post_id), session.get("writer_id"), title, body, author or "익명", tags):
+        abort(403)
+    return {"id": post_id}
 
 
 def create_comment(post_id):
@@ -113,21 +137,64 @@ def create_comment(post_id):
     if field_errors or unknown_fields:
         return invalid_fields(field_errors, unknown_fields)
 
-    if post_id > 2**63 - 1:
-        abort(404)
-    comment_id = db.create_comment(post_id, body, author or "익명")
+    comment_id = db.create_comment(checked_id(post_id), body, author or "익명", writer_id())
     if comment_id is None:
+        if db.post_is_deleted(post_id):
+            return {"message": "삭제된 게시글에는 댓글을 등록할 수 없어요."}, 409
         abort(404)
     return {"id": comment_id}, 201
 
 
 def get_post(post_id):
-    if post_id > 2**63 - 1:
-        abort(404)
-    post = db.get_post(post_id)
+    return owned_detail(post_id), 200, {"Cache-Control": "no-store"}
+
+
+def owned_detail(post_id):
+    post = db.get_post(checked_id(post_id), session.get("writer_id"))
     if post is None:
         abort(404)
     return post
+
+
+def delete_post(post_id):
+    if not db.delete_post(checked_id(post_id), session.get("writer_id")):
+        abort(403)
+    return "", 204
+
+
+def manage_comment(post_id, comment_id):
+    post_id = checked_id(post_id)
+    comment_id = checked_id(comment_id)
+    owner = session.get("writer_id")
+    if request.method == "DELETE":
+        if not db.delete_comment(post_id, comment_id, owner):
+            abort(403)
+        return "", 204
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return {"message": "요청 내용을 JSON 객체로 보내 주세요."}, 400
+    body, _, field_errors = validate_body_and_author({"body": payload.get("body", "")}, body_limit=2_000)
+    unknown_fields = payload.keys() - {"body"}
+    if field_errors or unknown_fields:
+        return invalid_fields(field_errors, unknown_fields)
+    if not db.update_comment(post_id, comment_id, owner, body):
+        abort(403)
+    return {"id": comment_id}
+
+
+def writer_id():
+    value = session.get("writer_id")
+    if value is None:
+        value = session["writer_id"] = token_urlsafe(32)
+        session.permanent = True
+    return value
+
+
+def checked_id(value):
+    if value > 2**63 - 1:
+        abort(404)
+    return value
 
 
 def validate_body_and_author(payload, body_limit):
@@ -162,6 +229,10 @@ def invalid_fields(field_errors, unknown_fields):
 
 def post_not_found(_error):
     return {"message": "게시글을 찾을 수 없어요."}, 404
+
+
+def permission_denied(_error):
+    return {"message": "작성한 브라우저에서만 수정하거나 삭제할 수 있어요."}, 403
 
 
 def internal_error(_error):

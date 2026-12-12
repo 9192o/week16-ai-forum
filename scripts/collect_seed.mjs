@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { dirname } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const require = createRequire(import.meta.url);
 const seedPath = fileURLToPath(new URL("../backend/seed_posts.json", import.meta.url));
+const localSeedPath = fileURLToPath(new URL("../instance/seed_posts.json", import.meta.url));
 const forumUrl = "https://jungle-lms.krafton.com/forum";
 const targetCount = 30;
 
@@ -75,13 +77,6 @@ async function collectForumLinks(context, existing) {
     return [...sources.values()];
 }
 
-function excerpt(text, maxWords, maxCharacters) {
-    const clean = text.replace(/\s+/g, " ").trim();
-    const words = clean.split(" ").slice(0, maxWords).join(" ");
-    const result = Array.from(words).slice(0, maxCharacters).join("");
-    return result.length < clean.length ? result + "…" : result;
-}
-
 async function readSource(context, source) {
     const page = await context.newPage();
     try {
@@ -94,50 +89,52 @@ async function readSource(context, source) {
         const root = host === "blog.naver.com" && await page.locator("#mainFrame").count()
             ? page.frameLocator("#mainFrame").locator("body")
             : page.locator("body");
-        const article = [
-            ".se-main-container", ".tt_article_useless_p_margin", ".contents_style",
-            ".atom-one", "article",
-        ].join(", ");
+        const isNaver = host === "blog.naver.com" || host === "m.blog.naver.com";
+        const article = host === "velog.io" ? ".atom-one"
+            : isNaver ? ".se-main-container, #postViewArea"
+            : host.endsWith(".tistory.com") ? ".tt_article_useless_p_margin, .contents_style"
+            : "article";
         await root.locator(article).first().waitFor({ timeout: 7500 });
         if (host === "velog.io") {
             await root.getByRole("heading", { name: /\d+개의 댓글/ }).first()
                 .waitFor({ timeout: 4000 }).catch(() => {});
+            for (const replies of await root.getByText(/답글\s*\d+개\s*보기|\d+개의 답글 보기/).all()) {
+                await replies.click({ timeout: 3000 }).catch(() => {});
+            }
+        } else if (isNaver) {
+            const openComments = root.getByRole("button", { name: /댓글\s*[1-9]/ })
+                .or(root.locator("a.btn_comment").filter({ hasText: /댓글\s*[1-9]/ }))
+                .filter({ visible: true }).first();
+            if (await openComments.count()) {
+                await openComments.click({ timeout: 3000 }).catch(() => {});
+                await root.locator(".u_cbox_comment, .commentbox .comment").first()
+                    .waitFor({ timeout: 4000 }).catch(() => {});
+            }
         }
         const details = await root.evaluate((documentBody, articleSelector) => {
             const content = documentBody.querySelector(articleSelector);
-            const text = [...content.querySelectorAll("p")]
-                .filter(paragraph => !paragraph.closest("blockquote") && !paragraph.querySelector("a"))
-                .map(paragraph => paragraph.innerText.trim())
-                .find(paragraph => paragraph.length >= 40) ?? content.innerText;
-            const comment = documentBody.querySelector("div.comment:has(.comment-info)");
+            const comments = [...documentBody.querySelectorAll(
+                "div.comment:has(.comment-info), .u_cbox_comment, .tt-item-reply"
+            )].map(comment => ({
+                author: comment.querySelector(".comment-info a:not(:has(img)), .u_cbox_nick, .tt-link-user")
+                    ?.textContent?.trim(),
+                body: comment.querySelector(".atom-one, .u_cbox_contents, .tt-desc")?.innerText?.trim(),
+            })).filter(comment => comment.author && comment.body);
             return {
-                text,
+                text: content?.innerText?.trim(),
                 author: documentBody.ownerDocument.querySelector('meta[name="author"]')?.content,
-                comment: comment && {
-                    author: comment.querySelector(".comment-info a:not(:has(img))")?.textContent?.trim(),
-                    body: comment.querySelector(".atom-one p")?.innerText?.trim(),
-                },
+                comments,
             };
         }, article);
-        if (!details.text?.trim()) throw new Error("본문을 읽지 못했습니다.");
-
-        const previousSummary = source.body?.split(/\n\n원문(?: 발췌)?: /, 1)[0] ?? "";
-        const body = [
-            previousSummary,
-            "원문 발췌: " + excerpt(details.text, 18, 175),
-            "원문: " + source.source_url,
-        ].filter(Boolean).join("\n\n");
-        const comments = source.comments?.length
-            ? source.comments
-            : details.comment?.author && details.comment.body
-                ? [{ author: details.comment.author.slice(0, 30), body: "원문 댓글 발췌: " + excerpt(details.comment.body, 7, 55) }]
-                : [];
+        if (!details.text) throw new Error("본문을 읽지 못했습니다.");
         return {
-            ...source,
+            seed_key: source.seed_key,
             title: source.title.slice(0, 100),
             author: (source.author || details.author || host).slice(0, 30),
-            body,
-            comments,
+            source_url: source.source_url,
+            tags: source.tags,
+            body: details.text + "\n\n원문: " + source.source_url,
+            comments: details.comments,
         };
     } finally {
         await page.close();
@@ -146,7 +143,7 @@ async function readSource(context, source) {
 
 async function main() {
     const { values } = parseArgs({
-        options: { forum: { type: "boolean" }, output: { type: "string", default: seedPath } },
+        options: { forum: { type: "boolean" }, output: { type: "string", default: localSeedPath } },
     });
     const previous = JSON.parse(await readFile(seedPath, "utf8"));
     const existing = new Map(previous.map(post => [normalizeSource(post.source_url), post]));
@@ -177,6 +174,7 @@ async function main() {
             throw new Error(`공개 원문 ${posts.length}개만 읽었습니다. 출력 파일은 그대로 유지합니다.`);
         }
         const temporaryOutput = values.output + ".tmp";
+        await mkdir(dirname(values.output), { recursive: true });
         await writeFile(temporaryOutput, JSON.stringify(posts, null, 2) + "\n", "utf8");
         await rename(temporaryOutput, values.output);
         console.log(`게시글 ${posts.length}개, 댓글 ${posts.reduce((sum, post) => sum + post.comments.length, 0)}개 저장: ${values.output}`);

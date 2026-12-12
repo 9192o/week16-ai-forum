@@ -19,7 +19,7 @@ form.addEventListener("submit", async event => {
 
     try {
         const response = await fetch(form.action, {
-            method: "POST",
+            method: form.dataset.method,
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
         });

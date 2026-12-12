@@ -1,4 +1,5 @@
 import json
+import secrets
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
@@ -37,7 +38,28 @@ def init_db(path):
                 body TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS app_settings (
+                name TEXT PRIMARY KEY, value TEXT NOT NULL
+            );
         """)
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            add_columns(connection, "posts", ("owner_id", "updated_at", "deleted_at", "sort_title"))
+            add_columns(connection, "comments", ("owner_id", "updated_at", "deleted_at"))
+            connection.execute(
+                "INSERT OR IGNORE INTO app_settings (name, value) VALUES ('session_secret', ?)",
+                (secrets.token_hex(32),),
+            )
+            return connection.execute(
+                "SELECT value FROM app_settings WHERE name = 'session_secret'"
+            ).fetchone()["value"]
+
+
+def add_columns(connection, table, columns):
+    existing = {row["name"] for row in connection.execute(f"PRAGMA table_info({table})")}
+    for column in columns:
+        if column not in existing:
+            connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
 
 
 def get_db():
@@ -53,48 +75,55 @@ def close_db(_error=None):
 
 
 def list_posts(limit, offset):
-    rows = get_db().execute(
-        """
-        SELECT id, title, author, tags, created_at FROM posts
-        ORDER BY created_at DESC, title ASC, id DESC
-        LIMIT ? OFFSET ?
-        """,
-        (limit, offset),
-    )
-    return [{**dict(row), "tags": json.loads(row["tags"])} for row in rows]
-
-
-def create_post(title, body, author, tags):
     connection = get_db()
     with connection:
-        return insert_post(connection, title, body, author, tags)
+        connection.execute("BEGIN")
+        total = connection.execute("SELECT COUNT(*) FROM posts WHERE deleted_at IS NULL").fetchone()[0]
+        if offset >= total:
+            return [], total
+        rows = connection.execute(
+            """
+            SELECT id, title, author, tags, created_at FROM posts
+            WHERE deleted_at IS NULL
+            ORDER BY created_at DESC, COALESCE(sort_title, title) ASC, id DESC
+            LIMIT ? OFFSET ?
+            """,
+            (limit, offset),
+        ).fetchall()
+    return [{**dict(row), "tags": json.loads(row["tags"])} for row in rows], total
 
 
-def insert_post(connection, title, body, author, tags, seed_key=None):
+def create_post(title, body, author, tags, owner_id):
+    connection = get_db()
+    with connection:
+        return insert_post(connection, title, body, author, tags, owner_id=owner_id)
+
+
+def insert_post(connection, title, body, author, tags, seed_key=None, owner_id=None):
     cursor = connection.execute(
         """
-        INSERT INTO posts (title, body, author, tags, created_at, seed_key)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO posts (title, body, author, tags, created_at, seed_key, owner_id, sort_title)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (seed_key) DO NOTHING
         """,
-        (title, body, author, json.dumps(tags, ensure_ascii=False), utc_now(), seed_key),
+        (title, body, author, json.dumps(tags, ensure_ascii=False), utc_now(), seed_key, owner_id, title),
     )
     return cursor.lastrowid if cursor.rowcount else None
 
 
-def create_comment(post_id, body, author):
+def create_comment(post_id, body, author, owner_id):
     connection = get_db()
     with connection:
-        return insert_comment(connection, post_id, body, author)
+        return insert_comment(connection, post_id, body, author, owner_id)
 
 
-def insert_comment(connection, post_id, body, author):
+def insert_comment(connection, post_id, body, author, owner_id=None):
     cursor = connection.execute(
         """
-        INSERT INTO comments (post_id, body, author, created_at)
-        SELECT id, ?, ?, ? FROM posts WHERE id = ?
+        INSERT INTO comments (post_id, body, author, created_at, owner_id)
+        SELECT id, ?, ?, ?, ? FROM posts WHERE id = ? AND deleted_at IS NULL
         """,
-        (body, author, utc_now(), post_id),
+        (body, author, utc_now(), owner_id, post_id),
     )
     return cursor.lastrowid if cursor.rowcount else None
 
@@ -126,10 +155,11 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
-def get_post(post_id):
+def get_post(post_id, owner_id=None):
     connection = get_db()
     post = connection.execute(
-        "SELECT id, title, body, author, tags, created_at FROM posts WHERE id = ?",
+        """SELECT id, title, body, author, tags, created_at, owner_id, updated_at, deleted_at
+        FROM posts WHERE id = ?""",
         (post_id,),
     ).fetchone()
     if post is None:
@@ -137,14 +167,69 @@ def get_post(post_id):
 
     comments = connection.execute(
         """
-        SELECT id, author, body, created_at FROM comments
-        WHERE post_id = ?
+        SELECT id, author, body, created_at, owner_id, updated_at FROM comments
+        WHERE post_id = ? AND deleted_at IS NULL
         ORDER BY created_at DESC, id DESC
         """,
         (post_id,),
     )
-    return {
-        **dict(post),
+    detail = {
+        **visible_record(post, owner_id),
         "tags": json.loads(post["tags"]),
-        "comments": [dict(comment) for comment in comments],
+        "comments": [visible_record(comment, owner_id) for comment in comments],
     }
+    if detail.pop("deleted_at"):
+        detail.update(title="삭제된 게시글입니다", deleted=True)
+    return detail
+
+
+def visible_record(row, owner_id):
+    record = dict(row)
+    written_by = record.pop("owner_id")
+    record["can_edit"] = owner_id is not None and written_by == owner_id
+    return record
+
+
+def update_post(post_id, owner_id, title, body, author, tags):
+    return change_row(
+        """UPDATE posts SET title=?, body=?, author=?, tags=?, updated_at=?
+        WHERE id=? AND owner_id=? AND deleted_at IS NULL""",
+        (title, body, author, json.dumps(tags, ensure_ascii=False), utc_now(), post_id, owner_id),
+    )
+
+
+def delete_post(post_id, owner_id):
+    return change_row(
+        """UPDATE posts SET title='', body='', author='', tags='[]', sort_title=NULL,
+        owner_id=NULL, updated_at=NULL, deleted_at=?
+        WHERE id=? AND owner_id=? AND deleted_at IS NULL""",
+        (utc_now(), post_id, owner_id),
+    )
+
+
+def post_is_deleted(post_id):
+    return get_db().execute(
+        "SELECT 1 FROM posts WHERE id=? AND deleted_at IS NOT NULL", (post_id,)
+    ).fetchone() is not None
+
+
+def update_comment(post_id, comment_id, owner_id, body):
+    return change_row(
+        """UPDATE comments SET body=?, updated_at=?
+        WHERE post_id=? AND id=? AND owner_id=? AND deleted_at IS NULL""",
+        (body, utc_now(), post_id, comment_id, owner_id),
+    )
+
+
+def delete_comment(post_id, comment_id, owner_id):
+    return change_row(
+        """UPDATE comments SET body='', author='', owner_id=NULL, updated_at=NULL, deleted_at=?
+        WHERE post_id=? AND id=? AND owner_id=? AND deleted_at IS NULL""",
+        (utc_now(), post_id, comment_id, owner_id),
+    )
+
+
+def change_row(query, parameters):
+    connection = get_db()
+    with connection:
+        return connection.execute(query, parameters).rowcount == 1

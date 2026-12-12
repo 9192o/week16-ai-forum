@@ -10,11 +10,43 @@ const fields = form.querySelector("fieldset");
 const commentStatus = document.querySelector("#comment-status");
 const comments = document.querySelector("#comments");
 const noComments = document.querySelector("#no-comments");
+const postControls = document.querySelector("#post-controls");
+const deletePost = document.querySelector("#delete-post");
+const postActionStatus = document.querySelector("#post-action-status");
+const commentsClosed = document.querySelector("#comments-closed");
+const commentEditTemplate = document.querySelector("#comment-edit-template");
+
+function renderPostBody(text) {
+    const body = document.querySelector("#post-body");
+    const source = /(^|\n)원문: (https?:\/\/[^\s]+)(?=\s*$)/.exec(text);
+    if (!source) {
+        body.textContent = text;
+        return;
+    }
+    const url = URL.canParse(source[2]) ? new URL(source[2]) : null;
+    if (!url || url.username || url.password || !["http:", "https:"].includes(url.protocol)) {
+        body.textContent = text;
+        return;
+    }
+    const start = source.index + source[1].length + "원문: ".length;
+    const link = document.createElement("a");
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = source[2];
+    body.replaceChildren(text.slice(0, start), link, text.slice(start + source[2].length));
+}
 
 function createMeta(record) {
     const author = document.createElement("span");
     author.textContent = record.author;
-    return [author, createTime(record.created_at)];
+    const meta = [author, createTime(record.created_at)];
+    if (record.updated_at) {
+        const edited = document.createElement("span");
+        edited.textContent = "수정됨";
+        meta.push(edited);
+    }
+    return meta;
 }
 
 function renderComment(comment) {
@@ -27,13 +59,114 @@ function renderComment(comment) {
     body.className = "comment-body";
     body.textContent = comment.body;
     item.append(meta, body);
+    if (comment.can_edit) {
+        addCommentControls(item, body, comment);
+    }
     return item;
 }
+
+function addCommentControls(item, body, comment) {
+    const endpoint = `${page.dataset.commentApi}/${comment.id}`;
+    const actions = document.createElement("div");
+    actions.className = "form-actions record-actions";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "댓글 수정";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "댓글 삭제";
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    actions.append(edit, remove, status);
+    item.append(actions);
+
+    edit.addEventListener("click", () => {
+        const editor = commentEditTemplate.content.firstElementChild.cloneNode(true);
+        const input = editor.elements.namedItem("body");
+        const editorFields = editor.querySelector("fieldset");
+        const error = editor.querySelector(".field-error");
+        input.value = comment.body;
+        body.hidden = true;
+        actions.hidden = true;
+        item.append(editor);
+        input.focus();
+
+        editor.querySelector("[data-cancel]").addEventListener("click", () => {
+            editor.remove();
+            body.hidden = false;
+            actions.hidden = false;
+            edit.focus();
+        });
+        editor.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (editorFields.disabled) return;
+            const value = input.value;
+            editorFields.disabled = true;
+            try {
+                const response = await fetch(endpoint, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ body: value }),
+                });
+                if (response.ok) {
+                    const updated = renderComment({ ...comment, body: value, updated_at: true });
+                    item.replaceWith(updated);
+                    updated.querySelector("button").focus();
+                } else {
+                    const result = await response.json();
+                    error.textContent = result.field_errors?.body ?? result.message;
+                }
+            } catch {
+                error.textContent = "댓글을 수정하지 못했어요.";
+            } finally {
+                editorFields.disabled = false;
+            }
+        });
+    });
+
+    remove.addEventListener("click", async () => {
+        if (!window.confirm("이 댓글을 삭제할까요?")) return;
+        remove.disabled = true;
+        edit.disabled = true;
+        try {
+            const response = await fetch(endpoint, { method: "DELETE" });
+            if (response.ok) {
+                item.remove();
+                noComments.hidden = comments.childElementCount > 0;
+            } else {
+                status.textContent = (await response.json()).message;
+            }
+        } catch {
+            status.textContent = "댓글을 삭제하지 못했어요.";
+        } finally {
+            remove.disabled = false;
+            edit.disabled = false;
+        }
+    });
+}
+
+deletePost.addEventListener("click", async () => {
+    if (!window.confirm("이 글을 삭제할까요? 기존 댓글은 남습니다.")) return;
+    deletePost.disabled = true;
+    postActionStatus.textContent = "";
+    try {
+        const response = await fetch(page.dataset.postApi, { method: "DELETE" });
+        if (response.ok) {
+            await loadPost();
+        } else {
+            postActionStatus.textContent = (await response.json()).message;
+        }
+    } catch {
+        postActionStatus.textContent = "게시글을 삭제하지 못했어요.";
+    } finally {
+        deletePost.disabled = false;
+    }
+});
 
 async function loadPost() {
     reloadPost.hidden = true;
     try {
-        const response = await fetch(page.dataset.postApi);
+        const response = await fetch(page.dataset.postApi, { cache: "no-store" });
         if (response.status === 404) {
             detail.hidden = true;
             postStatus.textContent = "게시글을 찾을 수 없어요.";
@@ -44,11 +177,14 @@ async function loadPost() {
         }
         const post = await response.json();
         document.querySelector("#post-title").textContent = post.title;
-        document.querySelector("#post-meta").replaceChildren(...createMeta(post));
+        document.querySelector("#post-meta").replaceChildren(...(post.deleted ? [] : createMeta(post)));
         renderTags(document.querySelector("#post-tags"), post.tags);
-        document.querySelector("#post-body").textContent = post.body;
+        renderPostBody(post.body);
         comments.replaceChildren(...post.comments.map(renderComment));
         noComments.hidden = post.comments.length > 0;
+        postControls.hidden = !post.can_edit;
+        form.hidden = Boolean(post.deleted);
+        commentsClosed.hidden = !post.deleted;
         postStatus.textContent = "";
         detail.hidden = false;
     } catch {
@@ -98,5 +234,8 @@ reloadPost.addEventListener("click", async () => {
     if (postStatus.textContent === "") {
         commentStatus.textContent = "";
     }
+});
+window.addEventListener("pageshow", event => {
+    if (event.persisted) loadPost();
 });
 loadPost();

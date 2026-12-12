@@ -83,8 +83,50 @@ class PostTests(unittest.TestCase):
             "author": "정글러",
             "body": body,
             "created_at": "2026-01-01T00:00:00.000000+00:00",
+            "updated_at": None,
+            "can_edit": True,
         })
         self.assertEqual(comments[1]["author"], "익명")
+
+    def test_only_writer_can_edit_and_delete_post_and_comment(self):
+        visitor = create_app(self.config).test_client()
+        payload = {"title": "질문", "body": "게시글 본문", "author": "같은 닉네임"}
+        post_id = self.client.post("/api/posts", json=payload).get_json()["id"]
+        path = f"/api/posts/{post_id}"
+        # An identical nickname does not grant ownership, even to a user with their own cookie.
+        visitor.post("/api/posts", json=payload)
+        comment_id = visitor.post(path + "/comments", json={"body": "댓글 본문"}).get_json()["id"]
+        comment_path = f"{path}/comments/{comment_id}"
+        before = self.client.get(path).get_json()
+        self.assertTrue(before["can_edit"])
+        self.assertFalse(before["comments"][0]["can_edit"])
+        self.assertFalse(visitor.get(path).get_json()["can_edit"])
+        self.assertEqual(visitor.put(path, json=payload).status_code, 403)
+        self.assertEqual(visitor.delete(path).status_code, 403)
+        self.assertEqual(self.client.put(comment_path, json={"body": "변경"}).status_code, 403)
+        self.assertEqual(self.client.delete(comment_path).status_code, 403)
+
+        payload["body"] = "수정한 게시글"
+        self.assertEqual(self.client.put(path, json=payload).status_code, 200)
+        self.assertEqual(visitor.put(comment_path, json={"body": "수정한 댓글"}).status_code, 200)
+        edited = self.client.get(path).get_json()
+        self.assertEqual(edited["created_at"], before["created_at"])
+        self.assertEqual(edited["body"], "수정한 게시글")
+        self.assertTrue(edited["updated_at"])
+        self.assertEqual(edited["comments"][0]["body"], "수정한 댓글")
+        self.assertTrue(edited["comments"][0]["updated_at"])
+
+        self.assertEqual(self.client.delete(path).status_code, 204)
+        deleted = visitor.get(path).get_json()
+        self.assertTrue(deleted["deleted"])
+        self.assertEqual(deleted["title"], "삭제된 게시글입니다")
+        self.assertEqual(deleted["body"], "")
+        self.assertNotIn(post_id, [post["id"] for post in visitor.get("/api/posts").get_json()["posts"]])
+        self.assertEqual(visitor.post(path + "/comments", json={"body": "새 댓글"}).status_code, 409)
+        self.assertEqual(deleted["comments"][0]["body"], "수정한 댓글")
+        self.assertEqual(visitor.put(comment_path, json={"body": "삭제 후 수정"}).status_code, 200)
+        self.assertEqual(visitor.delete(comment_path).status_code, 204)
+        self.assertEqual(visitor.get(path).get_json()["comments"], [])
 
     def test_create_comment_for_missing_post_returns_404_without_saving(self):
         for post_id in (42, 2**63):
@@ -169,7 +211,8 @@ class PostTests(unittest.TestCase):
         self.assertEqual(first.status_code, 200)
         page = first.get_json()
         self.assertEqual(page, self.client.get("/api/posts?page=1").get_json())
-        self.assertEqual(set(page), {"posts", "has_next"})
+        self.assertEqual(set(page), {"posts", "has_next", "total_pages"})
+        self.assertEqual(page["total_pages"], 2)
         self.assertTrue(page["has_next"])
         self.assertEqual([post["id"] for post in page["posts"]], list(range(30, 10, -1)))
         self.assertEqual(page["posts"][0], {
@@ -184,9 +227,10 @@ class PostTests(unittest.TestCase):
         self.assertEqual(second.status_code, 200)
         self.assertEqual([post["id"] for post in second.get_json()["posts"]], list(range(10, 0, -1)))
         self.assertFalse(second.get_json()["has_next"])
+        self.assertEqual(second.get_json()["total_pages"], 2)
         third = self.client.get("/api/posts?page=3")
         self.assertEqual(third.status_code, 200)
-        self.assertEqual(third.get_json(), {"posts": [], "has_next": False})
+        self.assertEqual(third.get_json(), {"posts": [], "has_next": False, "total_pages": 2})
 
     def test_list_posts_breaks_time_ties_by_title_then_id_across_pages(self):
         with closing(sqlite3.connect(self.config["DATABASE"])) as connection, connection:
@@ -204,7 +248,7 @@ class PostTests(unittest.TestCase):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.get_json(), {"posts": [], "has_next": False})
+                self.assertEqual(response.get_json(), {"posts": [], "has_next": False, "total_pages": 0})
 
     def test_invalid_page_returns_400(self):
         for page in ("", "0", "000", "-1", "abc", "1.5"):

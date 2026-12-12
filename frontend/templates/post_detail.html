@@ -19,6 +19,13 @@
                 <div class="post-meta" id="post-meta"></div>
                 <div class="post-tags" id="post-tags"></div>
                 <p class="post-body" id="post-body"></p>
+                <div id="post-controls" hidden>
+                    <div class="form-actions record-actions">
+                        <a class="secondary-link" href="{{ url_for('post_edit_page', post_id=post_id) }}">게시글 수정</a>
+                        <button id="delete-post" type="button">게시글 삭제</button>
+                        <p id="post-action-status" role="status"></p>
+                    </div>
+                </div>
             </article>
 
             <section class="detail-panel" aria-labelledby="comments-heading">
@@ -41,10 +48,25 @@
                         </div>
                     </fieldset>
                 </form>
+                <p id="comments-closed" hidden>삭제된 게시글에는 새 댓글을 달 수 없어요.</p>
                 <p id="no-comments" class="post-meta" hidden>아직 댓글이 없습니다.</p>
                 <ul class="comment-list" id="comments" aria-label="댓글 목록"></ul>
             </section>
         </div>
+        <template id="comment-edit-template">
+            <form class="inline-comment-form">
+                <fieldset>
+                    <label class="form-field">댓글 수정
+                        <textarea name="body" rows="4"></textarea>
+                    </label>
+                    <p class="field-error" role="status"></p>
+                    <div class="form-actions">
+                        <button class="primary" type="submit">저장</button>
+                        <button type="button" data-cancel>취소</button>
+                    </div>
+                </fieldset>
+            </form>
+        </template>
         <noscript>게시글을 보려면 JavaScript를 켜 주세요.</noscript>
     </main>
 {% endblock %}

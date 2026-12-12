@@ -1,39 +1,41 @@
 {% extends "base.html" %}
-{% block title %}글쓰기{% endblock %}
+{% block title %}{{ "게시글 수정" if post else "글쓰기" }}{% endblock %}
 {% block script %}
     <script type="module" src="{{ url_for('static', filename='post_create.js') }}"></script>
 {% endblock %}
 
 {% block content %}
     <main class="layout detail-page">
-        <a class="back-link" href="{{ url_for('posts_page') }}">게시글 목록</a>
+        {% if not post %}<a class="back-link" href="{{ url_for('posts_page') }}">게시글 목록</a>{% endif %}
         <section class="detail-panel" aria-labelledby="create-heading">
-            <h1 id="create-heading">글쓰기</h1>
-            <form class="post-form" action="{{ url_for('create_post') }}" method="post" novalidate>
+            <h1 id="create-heading">{{ "게시글 수정" if post else "글쓰기" }}</h1>
+            <form class="post-form" action="{{ url_for('update_post', post_id=post.id) if post else url_for('create_post') }}"
+                  method="post" data-method="{{ 'PUT' if post else 'POST' }}" novalidate>
                 <fieldset>
                     <div class="form-field">
                         <label for="title">제목</label>
-                        <input id="title" name="title" type="text" required aria-describedby="title-error">
+                        <input id="title" name="title" type="text" value="{{ post.title if post else '' }}" required aria-describedby="title-error">
                         <p class="field-error" id="title-error" hidden></p>
                     </div>
                     <div class="form-field">
                         <label for="body">본문</label>
-                        <textarea id="body" name="body" rows="10" required aria-describedby="body-error"></textarea>
+                        <textarea id="body" name="body" rows="10" required aria-describedby="body-error">{{ ("\n" ~ post.body) if post else "" }}</textarea>
                         <p class="field-error" id="body-error" hidden></p>
                     </div>
                     <div class="form-field">
                         <label for="author">닉네임 (선택)</label>
-                        <input id="author" name="author" type="text" aria-describedby="author-error">
+                        <input id="author" name="author" type="text" value="{{ post.author if post else '' }}" aria-describedby="author-error">
                         <p class="field-error" id="author-error" hidden></p>
                     </div>
                     <div class="form-field">
                         <label for="tags">태그 (선택)</label>
-                        <input id="tags" name="tags" type="text" aria-describedby="tags-hint tags-error">
+                        <input id="tags" name="tags" type="text" value="{{ post.tags | join(', ') if post else '' }}" aria-describedby="tags-hint tags-error">
                         <p id="tags-hint" class="field-hint">쉼표로 구분해 최대 5개까지 입력할 수 있어요.</p>
                         <p class="field-error" id="tags-error" hidden></p>
                     </div>
                     <div class="form-actions">
                         <button class="primary" type="submit">저장</button>
+                        {% if post %}<a class="secondary-link" href="{{ url_for('post_detail_page', post_id=post.id) }}">취소</a>{% endif %}
                         <p id="save-status" role="status"></p>
                     </div>
                 </fieldset>
