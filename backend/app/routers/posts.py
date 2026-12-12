@@ -1,7 +1,7 @@
 from collections import defaultdict
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, HTTPException, Path, Query
 
 from ..db import connect_db
 from ..schemas import Comment, PostDetail, PostSummary
@@ -14,14 +14,15 @@ router = APIRouter(
 
 @router.get(
     "",
-    summary="게시글 목록 조회",
+    summary="게시글 목록 조회 및 검색",
     description=(
         "게시글 요약을 작성 시각이 최신인 순서로 반환합니다. "
         "작성 시각이 같으면 ID가 큰 글이 먼저 나옵니다. "
-        "요청 파라미터와 인증은 필요하지 않습니다."
+        "검색어와 태그를 함께 지정하면 두 조건을 모두 만족하는 글을 반환합니다. "
+        "인증은 필요하지 않습니다."
     ),
     response_model=list[PostSummary],
-    response_description="게시글 요약 배열입니다. 게시글이 없으면 빈 배열을 반환합니다.",
+    response_description="게시글 요약 배열입니다. 조건에 맞는 글이 없으면 빈 배열을 반환합니다.",
     responses={
         200: {
             "content": {
@@ -53,14 +54,62 @@ router = APIRouter(
         },
     },
 )
-def view_posts() -> list[PostSummary]:
+def view_posts(
+    q: Annotated[
+        str | None,
+        Query(description="부분 일치 검색어. 앞뒤 공백을 제거하고 영문 대소문자를 구분하지 않습니다."),
+    ] = None,
+    scope: Annotated[
+        Literal["title", "content", "all"],
+        Query(description="검색 범위. title은 제목, content는 본문, all은 제목 또는 본문입니다."),
+    ] = "all",
+    tag: Annotated[
+        str | None,
+        Query(description="게시글에 등록된 태그 하나와 정확히 일치해야 합니다."),
+    ] = None,
+) -> list[PostSummary]:
+    keyword = q.strip() if q is not None else ""
+    conditions: list[str] = []
+    params: list[str] = []
+
+    if keyword:
+        if scope == "title":
+            conditions.append("instr(lower(title), lower(?)) > 0")
+            params.append(keyword)
+        elif scope == "content":
+            conditions.append("instr(lower(content), lower(?)) > 0")
+            params.append(keyword)
+        else:
+            conditions.append(
+                "(instr(lower(title), lower(?)) > 0 "
+                "OR instr(lower(content), lower(?)) > 0)"
+            )
+            params.extend((keyword, keyword))
+
+    if tag is not None:
+        conditions.append(
+            """
+            EXISTS (
+                SELECT 1
+                FROM post_tags
+                WHERE post_tags.post_id = posts.id
+                  AND post_tags.tag = ?
+            )
+            """
+        )
+        params.append(tag)
+
+    where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
+
     with connect_db() as conn:
         post_rows = conn.execute(
-            """
+            f"""
             SELECT id, title, author, created_at
             FROM posts
+            {where_clause}
             ORDER BY created_at DESC, id DESC
-            """
+            """,
+            params,
         ).fetchall()
 
         if not post_rows:
@@ -75,8 +124,8 @@ def view_posts() -> list[PostSummary]:
         ).fetchall()
 
     tags_by_post: dict[int, list[str]] = defaultdict(list)
-    for post_id, tag in tag_rows:
-        tags_by_post[post_id].append(tag)
+    for post_id, post_tag in tag_rows:
+        tags_by_post[post_id].append(post_tag)
 
     return [
         PostSummary(
