@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-Day 1 개발 환경과 SQLite 스키마 초기화를 구현했다. React 시작 화면은 `GET /api/health`를 호출해 FastAPI와 SQLite 연결 상태를 표시한다. 다음 작업은 게시글 시드 30개 이상을 추가하는 것이다. 게시글·댓글 CRUD와 검색·태그 필터도 Day 1 구현 범위에 포함된다. 글과 댓글은 계정 없이 작성하고, 각각의 작성 비밀번호로 수정·삭제하는 방식으로 설계했다. [게시판 기능과 API 명세](docs/FEATURES_FORUM.md)
+Day 1 개발 환경과 SQLite 스키마 초기화를 구현했다. React 시작 화면은 `GET /api/health`를 호출해 FastAPI와 SQLite 연결 상태를 표시한다. CS1QA 문답을 게시글 2,770건과 댓글 2,770건으로 변환하는 시드 생성 스크립트를 추가했다. 게시글·댓글 CRUD와 검색·태그 필터도 Day 1 구현 범위에 포함된다. 글과 댓글은 계정 없이 작성하고, 각각의 작성 비밀번호로 수정·삭제하는 방식으로 설계했다. [게시판 기능과 API 명세](docs/FEATURES_FORUM.md)
 
 ## 로컬 실행
 
@@ -38,6 +38,18 @@ Windows 외 환경에서는 `npm.cmd` 대신 `npm`을 사용한다.
 | `http://127.0.0.1:8000/api/health` | 백엔드와 SQLite 연결 확인 |
 
 Vite는 `/api` 요청을 백엔드로 전달한다. 프런트엔드 타입 검사와 빌드는 `frontend/`에서 `npm.cmd run build`로 실행한다.
+
+## CS1QA 시드 생성
+
+`backend/`에서 아래 명령을 실행하면 CS1QA의 한국어 원본 문답을 내려받아 `db/forum.seed.sqlite3`를 생성한다. 앱에서 사용하려면 마지막 인자로 `../db/forum.sqlite3`를 지정한다. 게시글이 있는 DB에는 추가로 적재하지 않는다.
+
+```powershell
+uv run --no-sync python -m app.seed_cs1qa
+```
+
+학생 질문을 게시글로, 조교 답변을 댓글로 저장한다. 제목은 질문 첫 줄에서 만들고, 본문에는 질문과 실습·과제 번호, 원본 코드를 넣는다. 태그는 `python`과 원본 질문 유형이다. 원본에 작성 시각이 없어 SQLite 입력 시각을 사용한다.
+
+질문과 답변 양쪽에 한글이 있는 문답을 선별하고, 개인정보일 수 있는 연락처·경로·학번 형태나 URL이 있는 행을 제외한다. 원본과 생성된 SQLite 파일은 로컬에서 다루고, 데이터를 공개하기 전에는 개인정보를 검토한다. [CS1QA 원본](https://github.com/cyoon47/CS1QA/tree/80e2bfc7426a75b4c672452216cfcd4d3028065d) · [논문 (Lee et al., NAACL 2022)](https://aclanthology.org/2022.naacl-main.148/) · [MIT 라이선스](db/CS1QA-LICENSE.txt)
 
 ## 레포 구조
 
