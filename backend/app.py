@@ -6,6 +6,7 @@ import click
 from flask import Flask, abort, render_template, request, session
 
 from . import db
+from .gemini import gemini_check
 
 
 POSTS_PER_PAGE = 20
@@ -48,6 +49,7 @@ def create_app(config=None):
     app.register_error_handler(404, post_not_found)
     app.register_error_handler(500, internal_error)
     app.cli.command("seed")(seed)
+    app.cli.add_command(gemini_check)
     return app
 
 

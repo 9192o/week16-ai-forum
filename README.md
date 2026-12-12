@@ -9,7 +9,7 @@
 - **수정과 삭제**는 같은 브라우저에서 작성한 항목에만 허용합니다. 글은 별도 화면에서 수정하고, 댓글은 해당 자리에서 수정합니다. 글을 삭제하면 목록에서 숨기고 상세 주소에는 삭제 안내와 기존 댓글을 남깁니다.
 - **뒤로 가기**로 브라우저가 이전 목록이나 상세 화면을 복원하면 API에서 최신 상태를 다시 가져옵니다.
 
-Day 1 게시판 기능은 구현을 마쳤습니다. Day 2에는 LLM API 호출과 SQLite 게시글의 검색 문서 변환을 진행합니다.
+Day 1 게시판 기능은 구현을 마쳤습니다. Day 2에는 Gemini 연결을 확인하고 SQLite 게시글을 검색 문서로 변환합니다.
 
 ## 로컬 실행
 
@@ -28,6 +28,18 @@ python -m flask --app backend.app run
 ```
 
 브라우저에서 [http://127.0.0.1:5000/](http://127.0.0.1:5000/)을 엽니다. 처음 실행하면 `instance/forum.sqlite3`가 생성됩니다.
+
+## Gemini 연결 확인
+
+[Google AI Studio](https://aistudio.google.com/apikey)에서 무료 프로젝트의 API 키를 발급받습니다. macOS 기본 셸인 zsh에서 아래 명령을 실행하면 키가 화면에 표시되지 않습니다.
+
+```zsh
+read -rs 'GEMINI_API_KEY?Gemini API 키: '
+export GEMINI_API_KEY
+python -m flask --app backend.app gemini-check
+```
+
+`gemini-3.1-flash-lite`가 짧은 테스트 질문에 답하면 연결된 것입니다. 이 명령은 게시글이나 댓글을 전송하지 않습니다.
 
 ## 예시 데이터 넣기
 
