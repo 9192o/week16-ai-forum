@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}글쓰기{% endblock %}
+{% block script %}
+    <script type="module" src="{{ url_for('static', filename='post_create.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+    <main class="layout detail-page">
+        <a class="back-link" href="{{ url_for('posts_page') }}">게시글 목록</a>
+        <section class="detail-panel" aria-labelledby="create-heading">
+            <h1 id="create-heading">글쓰기</h1>
+            <form class="post-form" action="{{ url_for('create_post') }}" method="post" novalidate>
+                <fieldset>
+                    <div class="form-field">
+                        <label for="title">제목</label>
+                        <input id="title" name="title" type="text" required aria-describedby="title-error">
+                        <p class="field-error" id="title-error" hidden></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="body">본문</label>
+                        <textarea id="body" name="body" rows="10" required aria-describedby="body-error"></textarea>
+                        <p class="field-error" id="body-error" hidden></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="author">닉네임 (선택)</label>
+                        <input id="author" name="author" type="text" aria-describedby="author-error">
+                        <p class="field-error" id="author-error" hidden></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="tags">태그 (선택)</label>
+                        <input id="tags" name="tags" type="text" aria-describedby="tags-hint tags-error">
+                        <p id="tags-hint" class="field-hint">쉼표로 구분해 최대 5개까지 입력할 수 있어요.</p>
+                        <p class="field-error" id="tags-error" hidden></p>
+                    </div>
+                    <div class="form-actions">
+                        <button class="primary" type="submit">저장</button>
+                        <p id="save-status" role="status"></p>
+                    </div>
+                </fieldset>
+            </form>
+        </section>
+        <noscript>게시글을 작성하려면 JavaScript를 켜 주세요.</noscript>
+    </main>
+{% endblock %}

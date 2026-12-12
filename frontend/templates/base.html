@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} | 정글 게시판</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{{ url_for('static', filename='posts.css') }}">
+    {% block script %}{% endblock %}
+</head>
+<body>
+    <header class="site-header">
+        <div class="layout">
+            <a class="site-name" href="{{ url_for('posts_page') }}">정글 게시판</a>
+        </div>
+    </header>
+    {% block content %}{% endblock %}
+</body>
+</html>

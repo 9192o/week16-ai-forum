@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}게시글 목록{% endblock %}
+{% block script %}
+    <script type="module" src="{{ url_for('static', filename='posts.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+    <main class="layout">
+        <div class="list-header">
+            <h1>게시글 목록</h1>
+            <div class="list-actions">
+                <nav class="pagination" aria-label="게시글 페이지">
+                    <button id="previous" type="button" disabled>이전</button>
+                    <span id="page-number" aria-live="polite">1 페이지</span>
+                    <button id="next" type="button" disabled>다음</button>
+                </nav>
+                <a class="primary" href="{{ url_for('post_create_page') }}">글쓰기</a>
+            </div>
+        </div>
+
+        <div class="feedback">
+            <p id="status" role="status" hidden></p>
+            <button id="retry" type="button" hidden>다시 시도</button>
+        </div>
+
+        <div class="table-frame" role="region" aria-label="게시글 목록" tabindex="0">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">제목</th>
+                        <th scope="col">작성자</th>
+                        <th scope="col">태그</th>
+                        <th scope="col">작성일</th>
+                    </tr>
+                </thead>
+                <tbody id="posts"></tbody>
+            </table>
+        </div>
+        <noscript>게시글을 보려면 JavaScript를 켜 주세요.</noscript>
+    </main>
+{% endblock %}

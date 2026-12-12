@@ -1,0 +1,403 @@
+[
+  {
+    "seed_key": "jungle-ai-training-overview",
+    "title": "14~15주차 WIL: LLM 학습과 GPT 구조",
+    "author": "haihai1222555",
+    "source_url": "https://blog.naver.com/haihai1222555/224512130407",
+    "tags": [
+      "WIL",
+      "LLM"
+    ],
+    "body": "대규모 언어 모델이 어떻게 학습하는지 정리한 주간 기록이다. GPT가 텍스트를 토큰 단위로 다루고 기존 문맥을 이용해 다음 토큰을 예측하는 흐름을 학습 주제로 삼았다.\n\n원문 발췌: Day 1) LLM은 무엇을 어떻게 학습하며, GPT는 어떤 구조로 한 token씩 문장을 만드는가?\n\n원문: https://blog.naver.com/haihai1222555/224512130407",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-neural-net-to-gpt",
+    "title": "신경망에서 mini GPT까지 이어 본 두 주",
+    "author": "kjh-0325",
+    "source_url": "https://kjh-0325.tistory.com/40",
+    "tags": [
+      "WIL",
+      "신경망",
+      "GPT"
+    ],
+    "body": "NumPy 손글씨 분류와 mini GPT 구현을 연결해 복습했다. GPT 실습에서는 BPE로 만든 토큰 ID를 한 칸 어긋난 입력과 정답으로 구성하고, 위치마다 다음 토큰을 맞히는 손실을 계산했다.\n\n원문 발췌: 이번 두 주에는 NumPy로 손글씨 숫자를 인식하는 신경망을 구현하고, 이어서 mini GPT를 만들었다. 처음에는 “지금의 ChatGPT는 어떻게 만들어졌을까?”라는…\n\n원문: https://kjh-0325.tistory.com/40",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-ai-implementation",
+    "title": "14~15주차 AI 구현 회고",
+    "author": "oz",
+    "source_url": "https://ozlog.dev/posts/retrospective/w14-15/",
+    "tags": [
+      "WIL",
+      "어텐션",
+      "회고"
+    ],
+    "body": "AI를 사용해 개발해 온 경험에서 모델의 내부 구현으로 관심을 옮겼다. 딥러닝과 멀티헤드 어텐션을 공부한 뒤, 직접 구현하며 알게 된 점과 다음에 개선할 학습 방식을 기록했다.\n\n원문 발췌: 오늘 드디어 2주짜리 ai만드는 과정이 끝났다. 정글 들어오기전에 바이브 코딩만 했다가 ai가 어떻게 돌아가는거지? 흥미로웠는데 이번 2주가 나한테는…\n\n원문: https://ozlog.dev/posts/retrospective/w14-15/",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-mnist-and-mini-gpt",
+    "title": "MNIST와 mini GPT의 계산 과정 이해하기",
+    "author": "sam12057",
+    "source_url": "https://velog.io/@sam12057/WIL-WEEK-13-AI-%ED%95%A8%EA%BB%98%ED%95%98%EA%B8%B0-3%EC%A3%BC%EC%B0%A8",
+    "tags": [
+      "WIL",
+      "MNIST",
+      "GPT"
+    ],
+    "body": "MNIST 분류를 구현한 뒤 mini GPT로 이어지는 학습 기록이다. 정확도나 손실의 출력만 확인하는 대신 모델이 예측을 만들고 그 결과가 손실과 갱신으로 이어지는 계산을 추적하는 데 초점을 뒀다.\n\n원문 발췌: 앞선 약 4일 동안은 MNIST를 구현했고, 남은 기간에는 mini GPT를 다루며 모델이 답을 내고 오답을 수정해 나가는 전체…\n\n원문: https://velog.io/@sam12057/WIL-WEEK-13-AI-%ED%95%A8%EA%BB%98%ED%95%98%EA%B8%B0-3%EC%A3%BC%EC%B0%A8",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-mini-gpt",
+    "title": "작은 GPT를 구현하며 확인한 것",
+    "author": "turing_machine",
+    "source_url": "https://velog.io/@turing_machine/Weekly-I-Learned-mini-GPT-%EA%B5%AC%ED%98%84",
+    "tags": [
+      "GPT",
+      "PyTorch",
+      "임베딩"
+    ],
+    "body": "PyTorch의 기본 모듈로 영화 리뷰에서 다음 토큰을 예측하는 모델을 만들고 출력 부분을 바꿔 감성 분류에도 사용했다. 모델 내부에서 배치와 시퀀스 길이를 유지하며 표현 차원이 바뀌는 과정과, 분류 시 패딩 위치 선택 문제를 정리했다.\n\n원문 발췌: PyTorch 기본 모듈만으로 작은 GPT를 처음부터 만들었다. 영화 리뷰 글로 \"다음 token 맞히기\"를 학습시켰고, 마지막에는 출구만 바꿔서 리뷰가…\n\n원문: https://velog.io/@turing_machine/Weekly-I-Learned-mini-GPT-%EA%B5%AC%ED%98%84",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-mnist-layer",
+    "title": "14~15주차 WIL: 이미지 분류와 ReLU",
+    "author": "bagjeonghyeog028",
+    "source_url": "https://blog.naver.com/bagjeonghyeog028/224510896292",
+    "tags": [
+      "WIL",
+      "신경망",
+      "ReLU"
+    ],
+    "body": "손글씨 이미지의 픽셀을 입력으로 받아 은닉 표현을 거쳐 숫자별 점수를 출력하는 구조를 살폈다. 선형 변환 사이에 비선형 활성화가 필요한 이유를 구현 과정과 함께 풀어 썼다.\n\n원문 발췌: 순전파(Forward): 픽셀 784개 → 은닉 128개 → 숫자 10개의 점수(logits). 선형 변환 사이에 ReLU를 넣는다\n\n원문: https://blog.naver.com/bagjeonghyeog028/224510896292",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-backprop-and-bpe",
+    "title": "손글씨 신경망에서 GPT로 이어 본 Week 14~15",
+    "author": "mg-2023",
+    "source_url": "https://velog.io/@mg-2023/Week14-15-%EC%8B%A0%EA%B2%BD%EB%A7%9D-%EB%8F%8C%EC%95%84%EB%B3%B4%EA%B8%B0",
+    "tags": [
+      "신경망",
+      "역전파",
+      "BPE"
+    ],
+    "body": "손글씨 분류 신경망의 순전파, 역전파와 가중치 갱신을 정리한 뒤 GPT 모델의 입력 처리로 넘어간다. 이미지 분류와 언어 모델은 입력과 목표가 다르지만 계산 흐름을 단계별로 추적하는 점이 같다.\n\n원문 발췌: 11주차부터 13주차까지 AI를 활용해서 여러 도메인 지식을 알아갔다면, 14, 15주차는 실제로 AI 모델이 어떻게 돌아가는지 외부 라이브러리를 쓰지않고…\n\n원문: https://velog.io/@mg-2023/Week14-15-%EC%8B%A0%EA%B2%BD%EB%A7%9D-%EB%8F%8C%EC%95%84%EB%B3%B4%EA%B8%B0",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-numpy-mnist",
+    "title": "NumPy로 손글씨를 분류하기",
+    "author": "oz",
+    "source_url": "https://ozlog.dev/posts/book/deeplearning-from-scratch-1/",
+    "tags": [
+      "NumPy",
+      "MNIST",
+      "손실 함수"
+    ],
+    "body": "아핀 계층의 행렬 연산, ReLU, 소프트맥스와 교차 엔트로피를 NumPy로 연결한 실습이다. 학습 시작 전 손실이 정답 후보 수와 어떤 관계를 갖는지 확인하며 계산의 정상 여부를 점검했다.\n\n원문 발췌: 정글에서 약 3일 동안 딥러닝 책을 읽고 손글씨 숫자를 인식하는 과제를 받았다. 사실 이 책 읽는 데에만 3일을…\n\n원문: https://ozlog.dev/posts/book/deeplearning-from-scratch-1/",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-server-communication",
+    "title": "13주차 WIL: 네트워크와 웹 서버 동시성",
+    "author": "essay75924",
+    "source_url": "https://essay75924.tistory.com/122",
+    "tags": [
+      "WIL",
+      "네트워크",
+      "동시성"
+    ],
+    "body": "웹 서버 실습에서 요청을 신속하게 처리하고 응답을 올바른 연결로 전달하는 문제를 짚는다. 느린 수신이나 CGI 실행이 다른 요청에 미치는 영향을 줄이기 위해 멀티프로세스 방식을 사용한 경험을 설명한다.\n\n원문 발췌: 정말 놀랍게도 웹서버를 구현하면서 고려했던 세 가지가 담겨 있는 대사다. 유태정(하정우 分)은 컴공을 전공한 게 아니었을까? 신속성은 요청과…\n\n원문: https://essay75924.tistory.com/122",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-loss-optimization",
+    "title": "딥러닝 학습과 손실 함수 정리",
+    "author": "turing_machine",
+    "source_url": "https://velog.io/@turing_machine/%E3%80%8E%EB%B0%91%EB%B0%94%EB%8B%A5%EB%B6%80%ED%84%B0-%EC%8B%9C%EC%9E%91%ED%95%98%EB%8A%94-%EB%94%A5%EB%9F%AC%EB%8B%9D-1%E3%80%8F-4%EC%9E%A5-%EC%A0%95%EB%A6%AC-1-4.14.2-%ED%95%99%EC%8A%B5%EA%B3%BC-%EC%86%90%EC%8B%A4-%ED%95%A8%EC%88%98",
+    "tags": [
+      "신경망",
+      "손실 함수",
+      "최적화"
+    ],
+    "body": "데이터에서 매개변수를 학습한다는 의미와 손실을 줄이는 경사 하강법을 정리한다. 볼록 목적함수에서의 전역 최적해와 일반적인 신경망 최적화 문제의 차이도 다룬다.\n\n원문 발췌: 처음에는 목차의 하위 제목(오차제곱합, 편미분…)을 옮겨 적었다. 이름이 아니라 하는 일로 적어야 큰 그림이 된다.\n\n원문: https://velog.io/@turing_machine/%E3%80%8E%EB%B0%91%EB%B0%94%EB%8B%A5%EB%B6%80%ED%84%B0-%EC%8B%9C%EC%9E%91%ED%95%98%EB%8A%94-%EB%94%A5%EB%9F%AC%EB%8B%9D-1%E3%80%8F-4%EC%9E%A5-%EC%A0%95%EB%A6%AC-1-4.14.2-%ED%95%99%EC%8A%B5%EA%B3%BC-%EC%86%90%EC%8B%A4-%ED%95%A8%EC%88%98",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-activation-functions",
+    "title": "퍼셉트론에서 신경망으로: 활성화 함수",
+    "author": "turing_machine",
+    "source_url": "https://velog.io/@turing_machine/%E3%80%8E%EB%B0%91%EB%B0%94%EB%8B%A5%EB%B6%80%ED%84%B0-%EC%8B%9C%EC%9E%91%ED%95%98%EB%8A%94-%EB%94%A5%EB%9F%AC%EB%8B%9D-1%E3%80%8F-3%EC%9E%A5-%EC%A0%95%EB%A6%AC-%EC%8B%A0%EA%B2%BD%EB%A7%9D",
+    "tags": [
+      "퍼셉트론",
+      "신경망",
+      "활성화 함수"
+    ],
+    "body": "계단 함수와 시그모이드의 출력 특성을 비교한다. 계단 함수가 선형성 조건을 만족하지 않는 사례와 매끄러운 함수에서 입력 변화가 출력에 미치는 영향을 함께 설명한다.\n\n원문 발췌: 처음에는 \"활성화 함수가 있느냐 없느냐\"의 차이라고 적었는데 틀렸다. 퍼셉트론에도 활성화 함수(계단 함수)가 있다. 차이는 어떤 함수를 쓰느냐다. 계단…\n\n원문: https://velog.io/@turing_machine/%E3%80%8E%EB%B0%91%EB%B0%94%EB%8B%A5%EB%B6%80%ED%84%B0-%EC%8B%9C%EC%9E%91%ED%95%98%EB%8A%94-%EB%94%A5%EB%9F%AC%EB%8B%9D-1%E3%80%8F-3%EC%9E%A5-%EC%A0%95%EB%A6%AC-%EC%8B%A0%EA%B2%BD%EB%A7%9D",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-epoll-and-proxy",
+    "title": "C 웹 서버와 리버스 프록시 동시성 실험",
+    "author": "turing_machine",
+    "source_url": "https://velog.io/@turing_machine/WEEK13-C%EB%A1%9C-epoll-%EC%9B%B9-%EC%84%9C%EB%B2%84-Reverse-Proxy-%EB%A7%8C%EB%93%A4%EA%B8%B0-%EC%8B%A4%ED%97%98%EC%9C%BC%EB%A1%9C-%ED%99%95%EC%9D%B8%ED%95%9C-%EA%B2%83%EB%93%A4",
+    "tags": [
+      "HTTP",
+      "epoll",
+      "리버스 프록시"
+    ],
+    "body": "여러 서버 구조에 느린 연결을 붙여 정상 요청을 계속 처리하는지 실험했다. 리버스 프록시의 일부 백엔드가 응답하지 않을 때 전체 서버의 응답성이 어떻게 달라지는지도 관찰했다.\n\n원문 발췌: 이번 주 목표는 C와 POSIX 소켓 API만으로 HTTP 웹 서버와 Reverse Proxy를 만드는 것이었다. 구현은 AI(Claude Code)와 함께…\n\n원문: https://velog.io/@turing_machine/WEEK13-C%EB%A1%9C-epoll-%EC%9B%B9-%EC%84%9C%EB%B2%84-Reverse-Proxy-%EB%A7%8C%EB%93%A4%EA%B8%B0-%EC%8B%A4%ED%97%98%EC%9C%BC%EB%A1%9C-%ED%99%95%EC%9D%B8%ED%95%9C-%EA%B2%83%EB%93%A4",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-perceptron-xor",
+    "title": "넘파이와 퍼셉트론으로 이해하는 XOR",
+    "author": "turing_machine",
+    "source_url": "https://velog.io/@turing_machine/%E3%80%8E%EB%B0%91%EB%B0%94%EB%8B%A5%EB%B6%80%ED%84%B0-%EC%8B%9C%EC%9E%91%ED%95%98%EB%8A%94-%EB%94%A5%EB%9F%AC%EB%8B%9D-1%E3%80%8F-12%EC%9E%A5-%EC%A0%95%EB%A6%AC",
+    "tags": [
+      "NumPy",
+      "퍼셉트론",
+      "XOR"
+    ],
+    "body": "넘파이의 불리언 인덱싱을 시작으로 가중치와 편향의 역할을 살펴본다. 단일 퍼셉트론으로 XOR을 표현하기 어려운 이유와 층을 조합하는 풀이를 정리했다.\n\n원문 발췌: 부호를 뒤집으면 출력이 뒤집히는 이유: 양변에 -1을 곱하면 부등호 방향이 바뀌기 때문이다.\n\n원문: https://velog.io/@turing_machine/%E3%80%8E%EB%B0%91%EB%B0%94%EB%8B%A5%EB%B6%80%ED%84%B0-%EC%8B%9C%EC%9E%91%ED%95%98%EB%8A%94-%EB%94%A5%EB%9F%AC%EB%8B%9D-1%E3%80%8F-12%EC%9E%A5-%EC%A0%95%EB%A6%AC",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-request-flow-study",
+    "title": "웹 서버 요청을 끝까지 따라가며 공부하기",
+    "author": "kjh-0325",
+    "source_url": "https://kjh-0325.tistory.com/36",
+    "tags": [
+      "WIL",
+      "웹 서버",
+      "학습법"
+    ],
+    "body": "함수별로 외우는 대신 연결 수락부터 파일 디스크립터 전달, 워커가 바쁠 때의 대기까지 요청 한 건의 흐름을 추적했다. 다음 주 신경망 학습에서도 전체 동작을 먼저 그려 보는 방법을 적용했다.\n\n원문 발췌: 이번 주 C 웹 서버를 공부하면서 세운 개인 목표는 새로운 과제를 빠르게 이해하는 힘, 즉 학습 민첩성을 키우는…\n\n원문: https://kjh-0325.tistory.com/36",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-http-status",
+    "title": "웹 서버 구현에서 만난 HTTP 상태 코드",
+    "author": "mg-2023",
+    "source_url": "https://velog.io/@mg-2023/Week13-HTTP-%EC%83%81%ED%83%9C%EC%BD%94%EB%93%9C-%EC%9D%B4%EB%AA%A8%EC%A0%80%EB%AA%A8",
+    "tags": [
+      "HTTP",
+      "상태 코드"
+    ],
+    "body": "HTTP 상태 코드를 정보 응답, 성공, 리다이렉션, 요청 오류 등으로 나눠 살폈다. 중간 응답을 주고받는 경우와 프로젝트에서 구현한 응답을 구분해 정리했다.\n\n원문 발췌: 보통 HTTP 상태 코드라고 하면 400, 403, 404같은 오류가 나서 우리 눈에 보이는 코드들만 있는 줄 알았다. 그러나…\n\n원문: https://velog.io/@mg-2023/Week13-HTTP-%EC%83%81%ED%83%9C%EC%BD%94%EB%93%9C-%EC%9D%B4%EB%AA%A8%EC%A0%80%EB%AA%A8",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-network-and-ai",
+    "title": "네트워크 구현에서 AI 결과를 검증한 회고",
+    "author": "oz",
+    "source_url": "https://ozlog.dev/posts/jungle/w13/",
+    "tags": [
+      "WIL",
+      "웹소켓",
+      "검증"
+    ],
+    "body": "웹소켓의 동작 원리를 자료로 먼저 공부한 뒤 구현에 적용한 기록이다. AI가 만든 결과를 받아볼 때 개념과 실험으로 무엇을 확인해야 하는지 학습 경험과 함께 돌아봤다.\n\n원문 발췌: 오늘은 정해진 목요일에 WIL을 쓰게됐습니다.. 이유는 이번 과제가 2주동안 AI를 만드는 과제인데 일정상 할일이 많아서, 빨리 쓰고 남은…\n\n원문: https://ozlog.dev/posts/jungle/w13/",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-socket-basics",
+    "title": "13주차 WIL: 연결형 소켓의 처리 흐름",
+    "author": "bagjeonghyeog028",
+    "source_url": "https://blog.naver.com/bagjeonghyeog028/224493336016",
+    "tags": [
+      "WIL",
+      "소켓",
+      "블로킹"
+    ],
+    "body": "서버 소켓을 만들고 주소를 등록해 연결을 받은 뒤 데이터를 읽고 쓰는 단계가 이어진다. 블로킹 소켓에서는 데이터가 준비될 때까지 실행 흐름이 기다릴 수 있다는 점을 설명한다.\n\n원문 발췌: 서버는 socket → bind → listen → accept로 연결을 받고, read/write로 데이터를 주고받습니다.\n\n원문: https://blog.naver.com/bagjeonghyeog028/224493336016",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-linux-socket-buffer",
+    "title": "Linux에 기여하며 살펴본 패킷 버퍼",
+    "author": "45sangmin99",
+    "source_url": "https://velog.io/@45sangmin99/Linux%EC%97%90-%EA%B8%B0%EC%97%AC%ED%95%98%EA%B8%B0",
+    "tags": [
+      "Linux",
+      "네트워크",
+      "커널"
+    ],
+    "body": "Linux 커널이 네트워크 패킷을 표현하는 소켓 버퍼 구조를 알아보고 커널에 기여한 경험을 정리한다.\n\n원문 발췌: 코드에 대한 이해와 검증, 소통, 책임은 사람에게 있다. 그걸 경험하기 가장 쉬운 방법은 오픈소스에 기여하는 것이다.\n\n원문: https://velog.io/@45sangmin99/Linux%EC%97%90-%EA%B8%B0%EC%97%AC%ED%95%98%EA%B8%B0",
+    "comments": [
+      {
+        "author": "bennjung",
+        "body": "글의 내용에 동의한다는 반응을 남겼다."
+      }
+    ]
+  },
+  {
+    "seed_key": "jungle-c-web-server",
+    "title": "C 웹 서버와 프록시 구현 회고",
+    "author": "sikhesung",
+    "source_url": "https://velog.io/@sikhesung/week13",
+    "tags": [
+      "WIL",
+      "웹 서버",
+      "MIME"
+    ],
+    "body": "C 웹 서버와 리버스 프록시를 팀으로 구현했다. 응답 생성, MIME 타입, 정적 파일, 내장 API를 맡았고, 테스트와 CI를 거친 뒤 응답 처리와 대기 때문에 나타난 문제를 다시 점검했다.\n\n원문 발췌: 이번 주는 CSAPP 11장을 바탕으로 팀원들과 C 웹 서버와 리버스 프록시를 만들었다. 먼저 소켓과 FD를 정리하고, Python 에코…\n\n원문: https://velog.io/@sikhesung/week13",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-web-server-cs",
+    "title": "웹 서버를 직접 설명하며 찾은 오해",
+    "author": "burning_wings",
+    "source_url": "https://velog.io/@burning_wings/WIL-13-%EC%A3%BC%EC%B0%A8",
+    "tags": [
+      "WIL",
+      "웹 서버",
+      "CS"
+    ],
+    "body": "클라이언트가 별도의 정적·동적 명령을 보낸다고 생각했지만, 서버가 요청 주소를 보고 처리 방식을 고른다는 점을 이해했다. 직접 설명하고 틀린 부분을 고치는 과정에서 구현과 이해의 차이를 느꼈다고 정리한다.\n\n원문 발췌: 이번 주에는 C로 Reverse Proxy 웹 서버를 AI의 도움을 받아 만들었다. 서버는 동작했지만, 그것을 설명하려고 하니 모르는 것이…\n\n원문: https://velog.io/@burning_wings/WIL-13-%EC%A3%BC%EC%B0%A8",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-socket-and-websocket",
+    "title": "TCP 소켓과 웹소켓의 차이",
+    "author": "picky232",
+    "source_url": "https://picky232.tistory.com/112",
+    "tags": [
+      "소켓",
+      "TCP",
+      "웹소켓"
+    ],
+    "body": "소켓을 프로세스가 운영체제를 통해 통신하는 접점으로 설명하고, 연결 상태와 송수신 버퍼를 소개한다. 이어서 웹소켓을 사용하는 경우와 메시지를 주고받는 흐름을 비교한다.\n\n원문 발췌: 소켓은 프로그램이 다른 프로그램과 뎅이터를 주고 받으려고 커널에 만들어둔 창구이다. 창구를 만들었다고 바로 이어지지는 앟는다. TCP라면 먼저 양쪽…\n\n원문: https://picky232.tistory.com/112",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-react-team-retrospective",
+    "title": "11~12주차 협업과 설계 회고",
+    "author": "oz",
+    "source_url": "https://ozlog.dev/posts/jungle/w11-12/",
+    "tags": [
+      "WIL",
+      "React",
+      "협업"
+    ],
+    "body": "이전 과제에서 기억에 남은 메모리 할당과 Pintos 최적화 경험을 돌아보고, React 과제에서 팀과 아이디어를 논의한 경험을 적었다. 어려운 기능을 함께 설계하면서 관점이 넓어진 점이 중심이다.\n\n원문 발췌: 먼저 지난주 회고를 지금 쓰고있어서 오늘 정말 안쓰면 계속 쭉 안쓸것같아서 쓰게되었는데요.. 안쓰고싶어서 안쓴게 아니라 못쓰고있었던것! (너무 바빠서…\n\n원문: https://ozlog.dev/posts/jungle/w11-12/",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-static-files",
+    "title": "웹 서버의 정적 파일과 MIME 처리",
+    "author": "turing_machine",
+    "source_url": "https://velog.io/@turing_machine/%EC%9B%B9-%EC%84%9C%EB%B2%84-%EC%A0%95%EC%A0%81-%ED%8C%8C%EC%9D%BC-%EA%B2%BD%EB%A1%9C-%ED%83%88%EC%B6%9C-MIME-%ED%83%80%EC%9E%85",
+    "tags": [
+      "웹 서버",
+      "정적 파일",
+      "MIME"
+    ],
+    "body": "정적 파일을 보내는 응답과 파일이 없을 때의 404를 실습했다. 파일 유형에 맞는 MIME 정보를 붙이고, 문서 루트 밖의 파일에 접근하지 못하도록 하는 경계 검증도 다뤘다.\n\n원문 발췌: serve_file = serve(내주다) + file. \"서버(server)\"도 serve에서 온 말이다.\n\n원문: https://velog.io/@turing_machine/%EC%9B%B9-%EC%84%9C%EB%B2%84-%EC%A0%95%EC%A0%81-%ED%8C%8C%EC%9D%BC-%EA%B2%BD%EB%A1%9C-%ED%83%88%EC%B6%9C-MIME-%ED%83%80%EC%9E%85",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-epoll-four-experiments",
+    "title": "epoll 웹 서버의 동시성 실험 정리",
+    "author": "turing_machine",
+    "source_url": "https://velog.io/@turing_machine/%EC%9B%B9-%EC%84%9C%EB%B2%84-%EB%8F%99%EC%8B%9C%EC%84%B1-3%EC%9D%BC%EC%B0%A8-epoll-%EA%B7%B8%EB%A6%AC%EA%B3%A0-%EC%8B%A4%ED%97%98-4%EA%B0%9C-%EC%B4%9D%EC%A0%95%EB%A6%AC-1123",
+    "tags": [
+      "epoll",
+      "동시성",
+      "테스트"
+    ],
+    "body": "느린 클라이언트가 여러 개 연결된 상태에서 다른 요청이 처리되는지 실험했다. 여러 터미널에서 수동으로 반복하던 확인 절차를 스크립트로 옮겨 재현성을 높였다.\n\n원문 발췌: 토요일에 만든 검증 스크립트는 느린 클라이언트를 1개만 붙였다. 그래서 Worker 2개짜리 스레드 풀의 약점(느린 클라이언트 2개면 막힘)을 잡지…\n\n원문: https://velog.io/@turing_machine/%EC%9B%B9-%EC%84%9C%EB%B2%84-%EB%8F%99%EC%8B%9C%EC%84%B1-3%EC%9D%BC%EC%B0%A8-epoll-%EA%B7%B8%EB%A6%AC%EA%B3%A0-%EC%8B%A4%ED%97%98-4%EA%B0%9C-%EC%B4%9D%EC%A0%95%EB%A6%AC-1123",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-thread-pool-verification",
+    "title": "스레드 풀과 느린 클라이언트 검증",
+    "author": "turing_machine",
+    "source_url": "https://velog.io/@turing_machine/%EC%9B%B9-%EC%84%9C%EB%B2%84-%EB%8F%99%EC%8B%9C%EC%84%B1-%EA%B2%80%EC%A6%9D-%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8%EC%99%80-%EC%8A%A4%EB%A0%88%EB%93%9C-%ED%92%80",
+    "tags": [
+      "스레드 풀",
+      "테스트",
+      "웹 서버"
+    ],
+    "body": "스레드 풀 서버를 검증하기 전에 무엇을 관찰하고 어떤 결과를 기대할지 먼저 정의했다. 느린 연결이 정상 요청을 방해하는지 보는 스크립트로 AI가 작성한 코드의 동작을 확인했다.\n\n원문 발췌: 다익스트라도 같은 말을 했다. \"테스트는 버그가 있다는 걸 보여줄 수는 있지만, 없다는 걸 보여줄 수는 없다.\" 그래서 목표는…\n\n원문: https://velog.io/@turing_machine/%EC%9B%B9-%EC%84%9C%EB%B2%84-%EB%8F%99%EC%8B%9C%EC%84%B1-%EA%B2%80%EC%A6%9D-%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8%EC%99%80-%EC%8A%A4%EB%A0%88%EB%93%9C-%ED%92%80",
+    "comments": [
+      {
+        "author": "morning_verse",
+        "body": "실행 전에 검증 방법을 적어두는 습관이 좋다고 평가했다."
+      }
+    ]
+  },
+  {
+    "seed_key": "jungle-react-redis-dbms",
+    "title": "미니 React·Redis·DBMS를 만들며 배운 것",
+    "author": "burning_wings",
+    "source_url": "https://velog.io/@burning_wings/WIL-1112%EC%A3%BC%EC%B0%A8",
+    "tags": [
+      "WIL",
+      "React",
+      "Redis",
+      "DBMS"
+    ],
+    "body": "바닐라 JavaScript로 작은 React를 만든 뒤 Redis와 DBMS의 핵심 구조를 구현했다. 기술 이름을 먼저 외우기보다 구성 요소가 왜 필요하고 어떻게 동작하는지 말로 설명해 봤다.\n\n원문 발췌: 11주차에는 바닐라 JavaScript로 미니 React를 만들었고, 12주차에는 미니 Redis와 미니 DBMS를 만들었다. 두 주를 돌아보며 배운 것, 막힌…\n\n원문: https://velog.io/@burning_wings/WIL-1112%EC%A3%BC%EC%B0%A8",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-ai-collaboration",
+    "title": "정글 11주차: AI와 협업한 설계 기록",
+    "author": "bennjung",
+    "source_url": "https://bennjung.github.io/2026/11/19/wil-w11/",
+    "tags": [
+      "WIL",
+      "협업",
+      "설계"
+    ],
+    "body": "프레임워크 기능을 구현하면서 AI와 협업하는 절차를 실험했다. 요구사항, 설계 결정, 테스트 시나리오를 문서화하고 사람이 결정과 이해를 맡는 지점을 고민했다.\n\n원문 발췌: 오랜만에 쓰는 WIL이다. 이번주차 부터 AI 사용 제한이 풀렸다. 주어진 과제는 상용 프레임워크를 카피하는것으로 Fe, Be 모두 다룬다.…\n\n원문: https://bennjung.github.io/2026/11/19/wil-w11/",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-redis-and-wal",
+    "title": "Redis와 DBMS 구현에서 속도와 신뢰성 구분하기",
+    "author": "essay75924",
+    "source_url": "https://essay75924.tistory.com/103",
+    "tags": [
+      "WIL",
+      "Redis",
+      "DBMS",
+      "WAL"
+    ],
+    "body": "Redis 실습에서는 반복 조회 비용에, DBMS에서는 장애에도 데이터를 보존하는 방식에 초점을 맞췄다. 데이터 파일 변경 전 로그를 남기는 WAL을 도입한 이유를 설명한다.\n\n원문 발췌: DBMS와 레디스를 학습하면서 구현에 신경 썼던 포인트는 각각 신뢰성과 속도였다. 파일 시스템이 아닌 DBMS를 쓴 다는 것은 기록된…\n\n원문: https://essay75924.tistory.com/103",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-react-collaboration",
+    "title": "11~12주차 WIL: React 구현과 AI 협업",
+    "author": "haihai1222555",
+    "source_url": "https://blog.naver.com/haihai1222555/224483849625",
+    "tags": [
+      "WIL",
+      "React",
+      "협업"
+    ],
+    "body": "AI 사용이 허용된 주차에 팀과 협업하며 React의 역할을 살펴본 기록이다. 개발자가 직접 관리해야 할 부분을 줄이는 프레임워크의 역할을 익숙한 개발 도구와 비교해 설명한다.\n\n원문 발췌: 리엑트가 무엇인지 아주 간단하게 설명하자면 게임을 만들 때 게임 엔진을 활용하는 것 처럼 이것도 일종의 웹사이트를 만들기 위한…\n\n원문: https://blog.naver.com/haihai1222555/224483849625",
+    "comments": []
+  },
+  {
+    "seed_key": "jungle-small-scale-clones",
+    "title": "React·Redis·DBMS를 작은 규모로 재현하기",
+    "author": "sam12057",
+    "source_url": "https://velog.io/@sam12057/WIL-WEEK-11-12-AI-%ED%95%A8%EA%BB%98%ED%95%98%EA%B8%B0-1-2%EC%A3%BC%EC%B0%A8",
+    "tags": [
+      "WIL",
+      "React",
+      "Redis",
+      "DBMS"
+    ],
+    "body": "세 시스템의 핵심 기능을 작은 범위로 구현하며 작동 원리를 배우는 것이 목표였다. 구현 범위를 정하고 AI를 활용하면서도 문제를 어떻게 풀었고 무엇을 이해했는지 남겼다.\n\n원문 발췌: 덕분에 구현을 빠르게 시작할 수 있었지만 화면이 뜨거나 테스트가 통과했다고 해서 내가 그 코드를 이해한 건 아니었다.\n\n원문: https://velog.io/@sam12057/WIL-WEEK-11-12-AI-%ED%95%A8%EA%BB%98%ED%95%98%EA%B8%B0-1-2%EC%A3%BC%EC%B0%A8",
+    "comments": []
+  }
+]

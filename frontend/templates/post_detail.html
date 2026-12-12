@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}게시글 상세{% endblock %}
+{% block script %}
+    <script type="module" src="{{ url_for('static', filename='post_detail.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+    <main class="layout detail-page" data-post-api="{{ url_for('get_post', post_id=post_id) }}"
+          data-comment-api="{{ url_for('create_comment', post_id=post_id) }}">
+        <a class="back-link" href="{{ url_for('posts_page') }}">게시글 목록</a>
+        <div class="feedback">
+            <p id="post-status" role="status">게시글을 불러오는 중입니다.</p>
+            <button id="reload-post" type="button" hidden>다시 불러오기</button>
+        </div>
+
+        <div id="post-detail" hidden>
+            <article class="detail-panel">
+                <h1 id="post-title"></h1>
+                <div class="post-meta" id="post-meta"></div>
+                <div class="post-tags" id="post-tags"></div>
+                <p class="post-body" id="post-body"></p>
+            </article>
+
+            <section class="detail-panel" aria-labelledby="comments-heading">
+                <h2 id="comments-heading">댓글</h2>
+                <form id="comment-form" novalidate>
+                    <fieldset>
+                        <div class="form-field">
+                            <label for="author">닉네임 (선택)</label>
+                            <input id="author" name="author" type="text" aria-describedby="author-error">
+                            <p class="field-error" id="author-error" hidden></p>
+                        </div>
+                        <div class="form-field">
+                            <label for="body">댓글 내용</label>
+                            <textarea id="body" name="body" rows="4" required aria-describedby="body-error"></textarea>
+                            <p class="field-error" id="body-error" hidden></p>
+                        </div>
+                        <div class="form-actions">
+                            <button class="primary" type="submit">댓글 등록</button>
+                            <p id="comment-status" role="status"></p>
+                        </div>
+                    </fieldset>
+                </form>
+                <p id="no-comments" class="post-meta" hidden>아직 댓글이 없습니다.</p>
+                <ul class="comment-list" id="comments" aria-label="댓글 목록"></ul>
+            </section>
+        </div>
+        <noscript>게시글을 보려면 JavaScript를 켜 주세요.</noscript>
+    </main>
+{% endblock %}
