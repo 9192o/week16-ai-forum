@@ -35,6 +35,21 @@ ResourcePasswordHeader = Annotated[
     ),
 ]
 
+POST_WRITE_ERRORS = {
+    403: {
+        "description": "비밀번호 헤더가 없거나 비밀번호가 올바르지 않습니다.",
+        "content": {
+            "application/json": {"example": {"detail": "Invalid password"}},
+        },
+    },
+    404: {
+        "description": "해당 ID의 게시글이 없습니다.",
+        "content": {
+            "application/json": {"example": {"detail": "Post not found"}},
+        },
+    },
+}
+
 
 @router.get(
     "",
@@ -387,18 +402,7 @@ def create_post(
                 },
             },
         },
-        403: {
-            "description": "비밀번호 헤더가 없거나 비밀번호가 올바르지 않습니다.",
-            "content": {
-                "application/json": {"example": {"detail": "Invalid password"}},
-            },
-        },
-        404: {
-            "description": "해당 ID의 게시글이 없습니다.",
-            "content": {
-                "application/json": {"example": {"detail": "Post not found"}},
-            },
-        },
+        **POST_WRITE_ERRORS,
         422: {
             "model": RequestValidationResponse,
             "description": (
@@ -485,8 +489,30 @@ def patch_post(
 
 @router.delete(
     "/{post_id}",
-    status_code=204,
-    description="게시글 삭제",
+    summary="게시글 삭제",
+    description="작성할 때 설정한 비밀번호로 게시글을 삭제합니다. 연결된 댓글과 태그도 함께 삭제됩니다.",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_description="게시글 삭제 성공. 응답 본문은 비어 있습니다.",
+    responses={
+        **POST_WRITE_ERRORS,
+        422: {
+            "model": RequestValidationResponse,
+            "description": "게시글 ID가 정수가 아닙니다.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": [
+                            {
+                                "loc": ["path", "post_id"],
+                                "msg": "Input should be a valid integer, unable to parse string as an integer",
+                                "type": "int_parsing",
+                            },
+                        ],
+                    },
+                },
+            },
+        },
+    },
 )
 def delete_post(
     post_id: Annotated[int, Path(description="삭제할 게시글의 ID", examples=[42])],
