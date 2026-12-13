@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from .db import connect_db
 from .routers.posts import router as posts_router
@@ -35,3 +37,17 @@ def health() -> dict[str, str]:
     with connect_db() as conn:
         conn.execute("SELECT sqlite_version()").fetchone()
     return {"status": "ok"}
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    detail = [
+        {"loc": error["loc"], "msg": error["msg"], "type": error["type"]}
+        for error in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={"detail": detail},
+    )
