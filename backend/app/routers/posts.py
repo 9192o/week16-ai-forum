@@ -1,6 +1,3 @@
-import hashlib
-import hmac
-import secrets
 from collections import defaultdict
 from sqlite3 import Connection
 from typing import Annotated, Literal
@@ -9,6 +6,7 @@ from urllib.parse import unquote
 from fastapi import APIRouter, Body, Header, HTTPException, Path, Query, status
 
 from ..db import connect_db
+from ..passwords import hash_password, verify_password
 from ..schemas import (
     Comment,
     PostCreate,
@@ -22,6 +20,20 @@ router = APIRouter(
     prefix="/api/posts",
     tags=["게시판"],
 )
+
+
+ResourcePasswordHeader = Annotated[
+    str | None,
+    Header(
+        alias="Resource-Password",
+        description=(
+            "작성할 때 설정한 비밀번호를 UTF-8로 퍼센트 인코딩한 값입니다. "
+            "예를 들어 JavaScript에서는 encodeURIComponent를 사용합니다. "
+            "존재하는 글을 수정하거나 삭제할 때 이 헤더를 생략하면 403을 반환합니다."
+        ),
+        examples=["example-password"],
+    ),
+]
 
 
 @router.get(
@@ -328,7 +340,6 @@ def create_post(
     ],
 ) -> PostDetail:
     password_hash = hash_password(payload.password)
-    unique_tags = _normalize_tags(payload.tags)
 
     with connect_db() as conn:
         (post_id,) = conn.execute(
@@ -345,12 +356,7 @@ def create_post(
             ),
         ).fetchone()
 
-        if unique_tags:
-            conn.executemany(
-                "INSERT INTO post_tags (post_id, tag) VALUES (?, ?)",
-                [(post_id, tag) for tag in unique_tags],
-            )
-
+        _insert_post_tags(conn, post_id, payload.tags)
         return _load_post_detail(conn, post_id)
 
 
@@ -439,29 +445,13 @@ def patch_post(
             },
         ),
     ],
-    resource_password: Annotated[
-        str | None,
-        Header(
-            alias="Resource-Password",
-            description=(
-                "작성할 때 설정한 비밀번호를 UTF-8로 퍼센트 인코딩한 값입니다. "
-                "예를 들어 JavaScript에서는 encodeURIComponent를 사용합니다. "
-                "존재하는 글을 수정할 때 이 헤더를 생략하면 403을 반환합니다."
-            ),
-            examples=["example-password"],
-        ),
-    ] = None,
+    resource_password: ResourcePasswordHeader = None,
 ) -> PostDetail:
     changes = payload.model_dump(exclude_unset=True)
 
-    with connect_db() as conn:
-        # Keep another writer from replacing the post after password verification.
-        conn.execute("BEGIN IMMEDIATE")
-        require_post_password(
-            conn=conn,
-            post_id=post_id,
-            resource_password=resource_password,
-        )
+    # Lock writes before verification so another writer cannot replace the post.
+    with connect_db(immediate=True) as conn:
+        _require_post_password(conn, post_id, resource_password)
 
         set_clauses: list[str] = []
         params: list[str] = []
@@ -481,8 +471,6 @@ def patch_post(
             )
 
         if "tags" in changes:
-            unique_tags = _normalize_tags(changes["tags"])
-
             conn.execute(
                 """
                 DELETE FROM post_tags
@@ -490,13 +478,7 @@ def patch_post(
                 """,
                 (post_id,),
             )
-            if unique_tags:
-                conn.executemany(
-                    """
-                    INSERT INTO post_tags (post_id, tag) VALUES (?, ?)
-                    """,
-                    [(post_id, tag) for tag in unique_tags],
-                )
+            _insert_post_tags(conn, post_id, changes["tags"])
 
         return _load_post_detail(conn, post_id)
 
@@ -508,26 +490,10 @@ def patch_post(
 )
 def delete_post(
     post_id: Annotated[int, Path(description="삭제할 게시글의 ID", examples=[42])],
-    resource_password: Annotated[
-        str | None,
-        Header(
-            alias="Resource-Password",
-            description=(
-                "작성할 때 설정한 비밀번호를 UTF-8로 퍼센트 인코딩한 값입니다. "
-                "예를 들어 JavaScript에서는 encodeURIComponent를 사용합니다. "
-                "존재하는 글을 삭제할 때 이 헤더를 생략하면 403을 반환합니다."
-            ),
-            examples=["example-password"],
-        ),
-    ] = None,
+    resource_password: ResourcePasswordHeader = None,
 ) -> None:
-    with connect_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        require_post_password(
-            conn=conn,
-            post_id=post_id,
-            resource_password=resource_password,
-        )
+    with connect_db(immediate=True) as conn:
+        _require_post_password(conn, post_id, resource_password)
 
         conn.execute(
             """
@@ -538,57 +504,16 @@ def delete_post(
         )
 
 
-def _normalize_tags(tags: list[str]) -> list[str]:
-    return sorted({tag.strip() for tag in tags if tag.strip()})
+def _insert_post_tags(conn: Connection, post_id: int, tags: list[str]) -> None:
+    unique_tags = sorted({tag.strip() for tag in tags if tag.strip()})
+    if unique_tags:
+        conn.executemany(
+            "INSERT INTO post_tags (post_id, tag) VALUES (?, ?)",
+            [(post_id, tag) for tag in unique_tags],
+        )
 
 
-def _derive_scrypt(password: str, salt: bytes) -> bytes:
-    return hashlib.scrypt(
-        password.encode("utf-8"),
-        salt=salt,
-        n=2**14,
-        r=8,
-        p=1,
-    )
-
-
-def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    digest = _derive_scrypt(
-        password=password,
-        salt=salt,
-    )
-
-    return f"scrypt${salt.hex()}${digest.hex()}"
-
-
-def verify_password(password: str, stored_hash: str) -> bool:
-    parts = stored_hash.split("$")
-    if len(parts) != 3:
-        return False
-
-    algorithm, salt_hex, digest_hex = parts
-    if algorithm != "scrypt":
-        return False
-
-    try:
-        salt = bytes.fromhex(salt_hex)
-        expected_digest = bytes.fromhex(digest_hex)
-    except ValueError:
-        return False
-
-    if not salt or not expected_digest:
-        return False
-
-    actual_digest = _derive_scrypt(
-        password=password,
-        salt=salt,
-    )
-
-    return hmac.compare_digest(actual_digest, expected_digest)
-
-
-def require_post_password(
+def _require_post_password(
     conn: Connection,
     post_id: int,
     resource_password: str | None,

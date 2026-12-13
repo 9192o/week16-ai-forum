@@ -9,11 +9,13 @@ SCHEMA_PATH = DB_DIR / "schema.sql"
 
 
 @contextmanager
-def connect_db() -> Generator[sqlite3.Connection, None, None]:
+def connect_db(*, immediate: bool = False) -> Generator[sqlite3.Connection, None, None]:
     with closing(sqlite3.connect(DATABASE_PATH)) as conn:
         # SQLite enables foreign-key enforcement per connection.
         conn.execute("PRAGMA foreign_keys = ON")
         with conn:
+            if immediate:
+                conn.execute("BEGIN IMMEDIATE")
             yield conn
 
 
