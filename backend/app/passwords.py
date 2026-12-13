@@ -3,7 +3,7 @@ import hmac
 import secrets
 
 
-def _derive_scrypt(password: str, salt: bytes) -> bytes:
+def _derive_password_digest(password: str, salt: bytes) -> bytes:
     return hashlib.scrypt(
         password.encode("utf-8"),
         salt=salt,
@@ -15,11 +15,7 @@ def _derive_scrypt(password: str, salt: bytes) -> bytes:
 
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    digest = _derive_scrypt(
-        password=password,
-        salt=salt,
-    )
-
+    digest = _derive_password_digest(password, salt)
     return f"scrypt${salt.hex()}${digest.hex()}"
 
 
@@ -41,9 +37,5 @@ def verify_password(password: str, stored_hash: str) -> bool:
     if not salt or not expected_digest:
         return False
 
-    actual_digest = _derive_scrypt(
-        password=password,
-        salt=salt,
-    )
-
+    actual_digest = _derive_password_digest(password, salt)
     return hmac.compare_digest(actual_digest, expected_digest)

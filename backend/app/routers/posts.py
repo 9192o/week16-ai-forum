@@ -266,10 +266,10 @@ def _load_post_detail(conn: Connection, post_id: int) -> PostDetail:
         (post_id,),
     ).fetchall()
 
-    pid, title, author, content, created_at = post_row
+    post_id, title, author, content, created_at = post_row
 
     return PostDetail(
-        id=pid,
+        id=post_id,
         title=title,
         author=author,
         content=content,
@@ -277,13 +277,19 @@ def _load_post_detail(conn: Connection, post_id: int) -> PostDetail:
         tags=[row[0] for row in tag_rows],
         comments=[
             Comment(
-                id=cid,
-                post_id=c_post_id,
-                author=c_author,
-                content=c_content,
-                created_at=c_created_at,
+                id=comment_id,
+                post_id=comment_post_id,
+                author=comment_author,
+                content=comment_content,
+                created_at=comment_created_at,
             )
-            for cid, c_post_id, c_author, c_content, c_created_at in comment_rows
+            for (
+                comment_id,
+                comment_post_id,
+                comment_author,
+                comment_content,
+                comment_created_at,
+            ) in comment_rows
         ],
     )
 
@@ -454,15 +460,15 @@ def patch_post(
     changes = payload.model_dump(exclude_unset=True)
 
     # Lock writes before verification so another writer cannot replace the post.
-    with connect_db(immediate=True) as conn:
+    with connect_db(begin_immediate=True) as conn:
         _require_post_password(conn, post_id, resource_password)
 
         set_clauses: list[str] = []
-        params: list[str] = []
+        updated_values: list[str] = []
         for field in ("title", "content"):
             if field in changes:
                 set_clauses.append(f"{field} = ?")
-                params.append(changes[field])
+                updated_values.append(changes[field])
 
         if set_clauses:
             conn.execute(
@@ -471,7 +477,7 @@ def patch_post(
                 SET {", ".join(set_clauses)}
                 WHERE id = ?
                 """,
-                (*params, post_id),
+                (*updated_values, post_id),
             )
 
         if "tags" in changes:
@@ -518,7 +524,7 @@ def delete_post(
     post_id: Annotated[int, Path(description="삭제할 게시글의 ID", examples=[42])],
     resource_password: ResourcePasswordHeader = None,
 ) -> None:
-    with connect_db(immediate=True) as conn:
+    with connect_db(begin_immediate=True) as conn:
         _require_post_password(conn, post_id, resource_password)
 
         conn.execute(
@@ -542,9 +548,9 @@ def _insert_post_tags(conn: Connection, post_id: int, tags: list[str]) -> None:
 def _require_post_password(
     conn: Connection,
     post_id: int,
-    resource_password: str | None,
+    encoded_password: str | None,
 ) -> None:
-    row = conn.execute(
+    credential_row = conn.execute(
         """
         SELECT password_hash
         FROM posts
@@ -553,16 +559,17 @@ def _require_post_password(
         (post_id,),
     ).fetchone()
 
-    if row is None:
+    if credential_row is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    if not resource_password:
+    if not encoded_password:
         raise HTTPException(status_code=403, detail="Invalid password")
 
     try:
-        password = unquote(resource_password, encoding="utf-8", errors="strict")
+        password = unquote(encoded_password, encoding="utf-8", errors="strict")
     except UnicodeDecodeError:
         raise HTTPException(status_code=403, detail="Invalid password") from None
 
-    if not verify_password(password, row[0]):
+    (stored_password_hash,) = credential_row
+    if not verify_password(password, stored_password_hash):
         raise HTTPException(status_code=403, detail="Invalid password")
