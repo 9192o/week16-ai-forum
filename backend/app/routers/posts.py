@@ -3,7 +3,7 @@ from sqlite3 import Connection
 from typing import Annotated, Literal
 from urllib.parse import unquote
 
-from fastapi import APIRouter, Body, Header, HTTPException, Path, Query, status
+from fastapi import APIRouter, Body, Header, HTTPException, Path, Query, Response, status
 
 from ..db import connect_db
 from ..passwords import hash_password, verify_password
@@ -498,6 +498,7 @@ def patch_post(
     summary="게시글 삭제",
     description="작성할 때 설정한 비밀번호로 게시글을 삭제합니다. 연결된 댓글과 태그도 함께 삭제됩니다.",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
     response_description="게시글 삭제 성공. 응답 본문은 비어 있습니다.",
     responses={
         **POST_WRITE_ERRORS,
