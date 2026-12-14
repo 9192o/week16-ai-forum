@@ -20,6 +20,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* 탑바(60px)가 위에 고정돼 있어서, 포커스·앵커로 스크롤될 때 대상이 탑바 밑에 숨지 않게 그만큼 띄운다 */
+html { scroll-padding-top: 60px; }
 body {
   font-family: "Noto Sans KR", system-ui, sans-serif;
   color: #000;
@@ -43,10 +45,17 @@ p, h1, h2, h3 { margin: 0; }
 .page--write { padding-bottom: 100px; }
 
 /* ------------------------------------------------------------ topBar */
+/* 탑바는 스크롤해도 화면 위에 붙어 있다 (글쓰기·검색 버튼을 언제든 누를 수 있게).
+   fixed 대신 sticky: fixed는 문서 흐름에서 빠져서 본문을 60px 내려 주는 여백을 따로 줘야 하지만,
+   sticky는 제자리를 차지한 채 위에 붙기만 해서 다른 화면 코드를 건드릴 필요가 없다.
+   z-index는 AI 도우미 버튼(20)보다 아래, 본문(배너·카드)보다 위. */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   height: 60px;
   background: var(--lightBg);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid var(--greyColor);
   display: flex;
   justify-content: center;
 }
@@ -201,7 +210,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   justify-content: space-between;   /* 제목·요약은 위, 태그는 아래 끝에 붙인다 */
   gap: 6px;
 }
-.card__text { display: flex; flex-direction: column; gap: 4px; }
+.card__text { display: flex; flex-direction: column; gap: 8px; }
 .card__title {
   font-size: 24px;
   font-weight: 500;
@@ -213,7 +222,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   overflow: hidden;
 }
 .card__summary {
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1.4;
   opacity: 0.65;
   display: -webkit-box;             /* AI 요약은 최대 2줄 (결정사항 1장) */
@@ -321,7 +330,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .banner__info { width: 600px; display: flex; flex-direction: column; gap: 20px; }
 .banner__title { font-size: 32px; font-weight: 700; word-break: keep-all; }
 .banner__summary {
-  font-size: 24px;
+  font-size: 20px;
   opacity: 0.65;
   display: -webkit-box;
   -webkit-line-clamp: 2;
