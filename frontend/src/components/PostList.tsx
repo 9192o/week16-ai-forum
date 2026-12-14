@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import type { PostSummary } from "../types/post";
 
 interface PostListProps {
@@ -13,7 +13,7 @@ export function PostList({ onSelectPost, refreshVersion }: PostListProps) {
     const [error, setError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
 
-    function handleSearch(event: FormEvent<HTMLFormElement>) {
+    function handleSearch(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
         const params = new URLSearchParams();

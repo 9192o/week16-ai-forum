@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import type { PostDetail } from "../types/post";
 
 interface PostFormProps {
@@ -15,7 +15,7 @@ export function PostForm({ post, onSaved, onCancel }: PostFormProps) {
     const initialContent = post?.content.replace(/\r\n?/g, "\n") ?? "";
     const initialTags = post?.tags.join("\n").replace(/\r\n?/g, "\n") ?? "";
 
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (submitting) return;
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import type { CommentDetail } from "../types/post";
 
 interface CommentSectionProps {
@@ -23,7 +23,7 @@ export function CommentSection({ postId, comments, submitting, onSubmittingChang
         setNotice("");
     }
 
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (submitting) return;
 

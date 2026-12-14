@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import type { PostDetail as PostDetailData } from "../types/post";
 import { CommentSection } from "./CommentSection";
 import { PostForm } from "./PostForm";
@@ -56,7 +56,7 @@ export function PostDetail({ postId, onBack, onUpdated, onDeleted }: PostDetailP
         return () => controller.abort();
     }, [postId]);
 
-    async function handleDelete(event: FormEvent<HTMLFormElement>) {
+    async function handleDelete(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (deleting) return;
 
