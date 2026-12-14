@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { PostSummary } from "../types/post";
+import type { FormEvent } from "react";
+import type { PostSummary } from "../types/post";
 
 interface PostListProps {
     onSelectPost: (postId: number) => void;
@@ -9,6 +10,23 @@ export function PostList({ onSelectPost }: PostListProps) {
     const [posts, setPosts] = useState<PostSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [query, setQuery] = useState("");
+
+    function handleSearch(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        const params = new URLSearchParams();
+        const keyword = String(fields.get("q")).trim();
+        const tag = String(fields.get("tag")).trim();
+
+        if (keyword) {
+            params.set("q", keyword);
+            params.set("scope", String(fields.get("scope")));
+        }
+        if (tag) params.set("tag", tag);
+
+        setQuery(params.toString());
+    }
 
     useEffect(() => {
         const controller = new AbortController();
@@ -18,7 +36,8 @@ export function PostList({ onSelectPost }: PostListProps) {
                 setLoading(true);
                 setError(null);
 
-                const response = await fetch("/api/posts", { signal: controller.signal });
+                const url = query ? `/api/posts?${query}` : "/api/posts";
+                const response = await fetch(url, { signal: controller.signal });
                 if (!response.ok) {
                     throw new Error(`게시글을 불러오지 못했습니다. (${response.status})`);
                 }
@@ -27,45 +46,69 @@ export function PostList({ onSelectPost }: PostListProps) {
                 setPosts(data);
             }
             catch (error) {
-                if (error instanceof DOMException && error.name === "AbortError")
-                    return;
-                setError(error instanceof Error ? error.message : "알 수 없는 오류");
-
+                if (!controller.signal.aborted) {
+                    setError(error instanceof Error ? error.message : "알 수 없는 오류");
+                }
             }
             finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         }
 
         fetchPosts();
         return () => controller.abort();
-    }, []);
-
-    if (loading) return <p>불러오는 중...</p>;
-    if (error) return <p>{error}</p>;
-    if (posts.length === 0) return <p>등록된 게시글이 없습니다.</p>;
+    }, [query]);
 
     return (
-        <ul>
-            {posts.map((post) => (
-                <li key={post.id}>
-                    <button type="button" onClick={() => onSelectPost(post.id)}>{post.title}</button>
-                    <div>
-                        <span>{post.author}</span>
-                        {" · "}
-                        <time dateTime={post.created_at}>
-                            {new Date(post.created_at).toLocaleString("ko-KR")}
-                        </time>
-                    </div>
-                    {post.tags.length > 0 && (
-                        <div>
-                            {post.tags.map((tag) => (
-                                <span key={tag}>#{tag} </span>
-                            ))}
-                        </div>
-                    )}
-                </li>
-            ))}
-        </ul>
+        <>
+            <form onSubmit={handleSearch}>
+                <label>
+                    검색어 <input name="q" type="search" />
+                </label>
+                <label>
+                    검색 범위{" "}
+                    <select name="scope" defaultValue="all">
+                        <option value="all">제목 또는 본문</option>
+                        <option value="title">제목</option>
+                        <option value="content">본문</option>
+                    </select>
+                </label>
+                <label>
+                    태그 <input name="tag" />
+                </label>
+                <button type="submit">검색</button>
+            </form>
+
+            {loading && <p role="status">게시글을 불러오는 중...</p>}
+            {error && <p role="alert">{error}</p>}
+            {!loading && !error && posts.length === 0 && (
+                <p role="status">{query ? "검색 결과가 없습니다." : "등록된 게시글이 없습니다."}</p>
+            )}
+            {!loading && !error && posts.length > 0 && (
+                <ul>
+                    {posts.map((post) => (
+                        <li key={post.id}>
+                            <button type="button" onClick={() => onSelectPost(post.id)}>
+                                {post.title}
+                            </button>
+                            <div>
+                                <span>{post.author}</span>
+                                {" · "}
+                                <time dateTime={post.created_at}>
+                                    {new Date(post.created_at).toLocaleString("ko-KR")}
+                                </time>
+                            </div>
+                            {post.tags.length > 0 && (
+                                <div>
+                                    {post.tags.map((tag) => (
+                                        <span key={tag}>#{tag} </span>
+                                    ))}
+                                </div>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </>
     );
 }

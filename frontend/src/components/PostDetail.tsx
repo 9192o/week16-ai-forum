@@ -23,6 +23,9 @@ export function PostDetail({ postId, onBack }: PostDetailProps) {
                     signal: controller.signal,
                 });
 
+                if (response.status === 404) {
+                    throw new Error("게시글을 찾을 수 없습니다.");
+                }
                 if (!response.ok) {
                     throw new Error(`게시글을 불러오지 못했습니다. (${response.status})`);
                 }
@@ -49,8 +52,8 @@ export function PostDetail({ postId, onBack }: PostDetailProps) {
                 목록으로
             </button>
 
-            {loading && <p>불러오는 중...</p>}
-            {error && <p>{error}</p>}
+            {loading && <p role="status">게시글을 불러오는 중...</p>}
+            {error && <p role="alert">{error}</p>}
 
             {!loading && !error && post && (
                 <article>
