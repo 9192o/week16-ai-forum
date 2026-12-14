@@ -5,7 +5,9 @@ import re
 import secrets
 import sqlite3
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from random import Random
 from urllib.request import urlopen
 
 from .db import DB_DIR, SCHEMA_PATH
@@ -13,6 +15,7 @@ from .db import DB_DIR, SCHEMA_PATH
 REVISION = "80e2bfc7426a75b4c672452216cfcd4d3028065d"
 SOURCE = f"https://raw.githubusercontent.com/cyoon47/CS1QA/{REVISION}"
 SPLITS = ("train", "dev", "test")
+SEED_START = datetime(2026, 11, 1, tzinfo=UTC)
 HANGUL = re.compile(r"[가-힣]")
 # shortcut: pattern screening misses context-dependent identifiers; review before publication.
 SENSITIVE = re.compile(
@@ -67,6 +70,15 @@ def collect_questions() -> list[tuple[int, int, str, str, str, str]]:
 
 def seed_database(path: Path) -> None:
     questions = collect_questions()
+    random = Random(0)
+    timestamps = {}
+    lab_order = sorted(range(len(questions)), key=lambda index: questions[index][:2])
+    for slot, index in enumerate(lab_order):
+        post_time = SEED_START + timedelta(minutes=15 * slot, seconds=random.randrange(120))
+        comment_time = post_time + timedelta(minutes=random.randint(1, 12))
+        timestamps[index] = tuple(
+            time.strftime("%Y-%m-%d %H:%M:%S") for time in (post_time, comment_time)
+        )
     with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("PRAGMA foreign_keys = ON")
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -74,7 +86,8 @@ def seed_database(path: Path) -> None:
         if conn.execute("SELECT EXISTS (SELECT 1 FROM posts)").fetchone()[0]:
             raise SystemExit(f"Seed requires an empty database: {path}")
 
-        for lab, task, question, answer, code, question_type in questions:
+        for index, (lab, task, question, answer, code, question_type) in enumerate(questions):
+            post_time, comment_time = timestamps[index]
             title = " ".join(question.strip().splitlines()[0].split())
             if len(title) > 80:
                 title = title[:79].rstrip() + "…"
@@ -82,21 +95,23 @@ def seed_database(path: Path) -> None:
             if code.strip():
                 content += f"\n\nPython 코드\n{code.rstrip()}"
             post_id = conn.execute(
-                "INSERT INTO posts (title, content, author, password_hash) VALUES (?, ?, ?, ?)",
+                "INSERT INTO posts (title, content, author, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
                 (
                     title,
                     content,
                     "학생",
                     hashlib.sha256(secrets.token_bytes(32)).hexdigest(),
+                    post_time,
                 ),
             ).lastrowid
             conn.execute(
-                "INSERT INTO comments (post_id, author, content, password_hash) VALUES (?, ?, ?, ?)",
+                "INSERT INTO comments (post_id, author, content, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
                 (
                     post_id,
                     "조교",
                     answer.strip(),
                     hashlib.sha256(secrets.token_bytes(32)).hexdigest(),
+                    comment_time,
                 ),
             )
             conn.executemany(
