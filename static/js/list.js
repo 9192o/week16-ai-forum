@@ -61,7 +61,7 @@ function slideHTML(post) {
         <p class="banner__title">${esc(post.title)}</p>
         <p class="banner__summary">${esc(post.ai_summary || post.excerpt || "")}</p>
         <div class="banner__meta">
-          ${metaRow([fmtDate(post.created_at), esc(post.author)], { divider: "divider-lg.svg", w: 20, h: 2 })}
+          ${metaRow([fmtDate(post.created_at), esc(post.author)], { divider: "divider-lg.svg", w: 20, h: 1 })}
         </div>
       </div>
       <div class="banner__thumb">${thumbImg(post.thumbnail_url)}</div>
@@ -72,12 +72,27 @@ function slideHTML(post) {
  *  동작 줄이기를 켠 사람에게 저절로 바뀌는 화면은 불편할 수 있어서, 그때는 화살표·점으로만 넘긴다. */
 const isAutoplay = () => banner.posts.length > 1 && !reduceMotion.matches;
 
-function showSlide(i, { byUser = false } = {}) {
+/**
+ * dir: 넘기는 방향. 1 = 다음(새 슬라이드가 오른쪽에서 들어옴), -1 = 이전(왼쪽에서 들어옴), 0 = 처음 띄울 때(움직임 없이 페이드만).
+ * 왜 방향을 따로 받나? 4번째에서 "다음"을 누르면 1번째로 돌아가는데, 번호만 보면 4→1이라 "뒤로" 같지만
+ * 사용자가 누른 건 → 버튼이다. 움직임은 번호가 아니라 사용자가 누른 방향을 따라야 헷갈리지 않는다.
+ */
+function showSlide(i, { byUser = false, dir = 1 } = {}) {
   const n = banner.posts.length;
+  const prev = banner.index;
   banner.index = (i + n) % n; // 마지막 다음은 처음으로, 처음 이전은 마지막으로
+  banner.el.style.setProperty("--dir", dir);
 
   [...banner.slides.children].forEach((slide, k) => {
     const active = k === banner.index;
+    // 새로 들어올 슬라이드만: 출발점(넘기는 방향 쪽 40px)으로 순간이동시킨 뒤 제자리로 미끄러지게 한다.
+    // 왜 offsetWidth를 읽나? 클래스를 붙이자마자 떼면 브라우저가 둘을 한 번에 처리해서 "출발점"을 건너뛴다.
+    // 크기를 한 번 읽으면 브라우저가 그 순간의 위치를 확정하므로, 거기서부터 transition이 시작된다.
+    if (active && dir !== 0 && k !== prev) {
+      slide.classList.add("is-entering");
+      void slide.offsetWidth;
+      slide.classList.remove("is-entering");
+    }
     slide.classList.toggle("is-active", active);
     // 안 보이는 슬라이드는 inert: Tab 키 포커스와 스크린 리더에서 빠진다 (겹쳐 있어도 엉뚱한 링크로 안 감)
     slide.inert = !active;
@@ -120,12 +135,15 @@ new IntersectionObserver(([entry]) => setPaused("offscreen", !entry.isIntersecti
 document.addEventListener("visibilitychange", () => setPaused("hidden-tab", document.hidden));
 reduceMotion.addEventListener("change", updateMode);
 
-// 직접 넘기기: 화살표와 점. 같은 페이드를 쓰고, 진행 바는 새 점에서 처음부터 다시 찬다.
-document.getElementById("banner-prev").onclick = () => showSlide(banner.index - 1, { byUser: true });
-document.getElementById("banner-next").onclick = () => showSlide(banner.index + 1, { byUser: true });
+// 직접 넘기기: 화살표와 점. 진행 바는 새 점에서 처음부터 다시 찬다.
+document.getElementById("banner-prev").onclick = () => showSlide(banner.index - 1, { byUser: true, dir: -1 });
+document.getElementById("banner-next").onclick = () => showSlide(banner.index + 1, { byUser: true, dir: 1 });
 banner.dots.addEventListener("click", (e) => {
   const dot = e.target.closest("[data-k]");
-  if (dot && Number(dot.dataset.k) !== banner.index) showSlide(Number(dot.dataset.k), { byUser: true });
+  if (!dot) return;
+  const k = Number(dot.dataset.k);
+  // 점은 놓인 순서대로 방향을 정한다: 지금보다 오른쪽 점이면 다음(→), 왼쪽 점이면 이전(←)
+  if (k !== banner.index) showSlide(k, { byUser: true, dir: k > banner.index ? 1 : -1 });
 });
 
 async function loadBanner() {
@@ -143,7 +161,7 @@ async function loadBanner() {
     document.querySelector(".banner__controls").hidden = posts.length < 2;
     updateMode();
     banner.el.hidden = false;
-    showSlide(0);
+    showSlide(0, { dir: 0 }); // 처음 띄울 때는 옆에서 밀려 오지 않고 제자리에서 나타난다 (사용자가 넘긴 게 아니므로)
   } catch {
     // 배너는 부가 기능이라 실패해도 목록은 그대로 보여 준다.
   }

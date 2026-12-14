@@ -60,7 +60,7 @@ function tagChips(tags, max = Infinity) {
   return tags.slice(0, max).map((t) => `<span class="tag">#${esc(t)}</span>`).join("");
 }
 
-/** 날짜 | 글쓴이 (카드 12px / 배너 24px 공용) */
+/** 날짜 | 글쓴이 (카드 12px / 배너 16px 공용) */
 function metaRow(parts, { divider = "divider-sm.svg", w = 10, h = 1 } = {}) {
   const line = `<span class="meta__divider" aria-hidden="true"><img src="${IMG(divider)}" width="${w}" height="${h}" alt=""></span>`;
   return parts.map((p) => `<span class="meta__text">${p}</span>`).join(line);

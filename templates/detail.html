@@ -38,9 +38,9 @@
 
   <div class="detail__body" id="body"></div>
 
-  <img class="detail__divider" src="{{ url_for('static', filename='img/divider-full.svg') }}" width="1200" height="1" alt="">
+  <hr class="detail__divider">
 
-  <h2 class="comment-title">댓글</h2>
+  <h2 class="comment-title">댓글 <span class="comment-title__count" id="comment-count"></span></h2>
   <form class="comment-form" id="comment-form" novalidate>
     <div class="field" data-field="author">
       <label class="field__label-row" for="c-author"><span class="field__label">글쓴이</span></label>
@@ -48,7 +48,8 @@
       <p class="field__error" id="err-c-author" hidden></p>
     </div>
     <div class="field" data-field="body">
-      <label class="sr-only" for="c-body">댓글</label>
+      {# "글쓴이"와 같은 모양의 제목. "댓글"은 바로 위 큰 제목과 겹치고, 글쓰기 화면의 "본문"은 긴 글 느낌이라 짧은 "내용"으로 #}
+      <label class="field__label-row" for="c-body"><span class="field__label">내용</span></label>
       <textarea class="field__box" id="c-body" name="body" maxlength="1000" placeholder="댓글을 입력하세요" autocomplete="off"></textarea>
       <p class="field__error" id="err-c-body" hidden></p>
     </div>

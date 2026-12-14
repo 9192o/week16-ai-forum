@@ -14,6 +14,12 @@ function commentHTML(c) {
     </div>`;
 }
 
+// 댓글 수는 서버 숫자를 따로 받지 않고, 화면에 그려진 댓글 개수를 센다.
+// 왜? 댓글을 등록하면 목록에 바로 하나 붙이는데, 그때 숫자도 같은 곳에서 세면 목록과 숫자가 절대 어긋나지 않는다.
+function updateCommentCount() {
+  $("comment-count").textContent = $("comments").children.length;
+}
+
 async function load() {
   const { post } = await api(`/api/posts/${postId}`);
   document.title = `${post.title} · 정글 포트폴리오`;
@@ -26,6 +32,7 @@ async function load() {
   $("body").textContent = post.body; // textContent라서 본문에 HTML을 써도 글자로만 보인다
   summaryText = post.ai_summary || "";
   $("comments").innerHTML = post.comments.map(commentHTML).join("");
+  updateCommentCount();
   renderLike(post.likes, likedStore.has(postId));
   $("detail").setAttribute("aria-busy", "false");
 }
@@ -114,6 +121,7 @@ form.addEventListener("submit", async (e) => {
       body: { author: authorInput.value, body: bodyInput.value },
     });
     $("comments").insertAdjacentHTML("beforeend", commentHTML(comment));
+    updateCommentCount();
     // 방금 단 댓글이 나타나며 잠깐 연한 초록으로 강조됐다 사라진다 → "등록됐다"를 그 자리에서 확인
     const added = $("comments").lastElementChild;
     added.classList.add("is-new");

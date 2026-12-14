@@ -1,19 +1,77 @@
 /* 정글 포트폴리오 — Figma 「프로토타입 v1」 기준
-   색 변수 이름은 Figma 로컬 변수와 똑같이 맞췄다 (디자인과 코드를 같은 이름으로 대조하려고). */
+   디자인 토큰(아래 :root)은 Figma 변수·글자 스타일과 같은 이름이다. 정리 문서: Figma "Design System" 페이지 */
 :root {
-  --mainColor: #02B86F;
-  --mainColor_dark: #00844F;
-  --mainColor_light: rgba(2, 184, 111, 0.4);
-  --subGreen: rgba(5, 209, 130, 0.08);
-  --greyColor: #F2F4F6;
-  --lightBg: #FFFFFF;
-  --subText: #757575;
-  --disabledText: #B0B8C1;
-  --dangerText: #A32D2D;
-  --dangerBg: #FCEBEB;
-  --dangerBorder: #E24B4A;
-  --dangerBorderSoft: #F09595;
-  --likeRed: #E24B4A;   /* 좋아요 누른 하트. 값은 팔레트의 빨강(dangerBorder)과 같지만, 뜻이 달라서 이름을 따로 둔다 */
+  /* ============================================================ 디자인 토큰
+     Figma 변수와 이름을 1:1로 맞췄다. Figma의 "/"를 CSS에서는 "-"로 쓴다. (예: Figma color/text/body = CSS --color-text-body)
+     두 단계로 나눈 이유:
+       1단계 기본색(Primitives) — "무슨 색인지"만 담는다. 화면 코드에서는 직접 쓰지 않는다.
+       2단계 의미색(Color)      — "어디에 쓰는 색인지"를 담고, 기본색을 가리킨다.
+     → 브랜드 초록을 바꾸고 싶으면 기본색 한 줄만, "구분선만 더 진하게"는 의미색 한 줄만 고치면 된다. */
+
+  /* --- 1단계: 기본색 (Figma Primitives 컬렉션) --- */
+  --green-400: #05D182;
+  --green-500: #02B86F;
+  --green-700: #00844F;
+  --green-500-a40: rgba(2, 184, 111, 0.4);
+  --green-400-a08: rgba(5, 209, 130, 0.08);
+  --gray-50: #F9FAFB;           /* 푸른 기 도는 회색 단계: 바탕·테두리용 */
+  --gray-100: #F2F4F6;
+  --gray-200: #E5E8EB;
+  --gray-300: #D1D6DB;
+  --gray-400: #B0B8C1;
+  --neutral-0: #FFFFFF;         /* 무채색 단계: 글자용 */
+  --neutral-300: #D9D9D9;
+  --neutral-500: #757575;
+  --neutral-700: #404040;
+  --neutral-900: #000000;
+  --red-50: #FCEBEB;
+  --red-300: #F09595;
+  --red-500: #E24B4A;
+  --red-700: #A32D2D;
+
+  /* --- 2단계: 의미색 (Figma Color 컬렉션) --- */
+  --color-brand-primary: var(--green-500);     /* 주 버튼, 링크, 포커스 테두리, 진행 바 */
+  --color-brand-strong: var(--green-700);      /* 주 버튼·AI 버튼 hover */
+  --color-brand-soft: var(--green-500-a40);    /* 입력칸 hover 테두리, 배너 진행 바 바탕 */
+  --color-brand-subtle: var(--green-400-a08);  /* 태그·AI 배지·AI 요약 상자·새 댓글 강조 바탕 */
+  --color-bg-surface: var(--neutral-0);        /* 페이지·카드 바탕 */
+  --color-bg-subtle: var(--gray-100);          /* 보조 버튼·썸네일 자리·페이지 번호 바탕 */
+  --color-bg-subtle-hover: var(--gray-200);    /* 보조 버튼 hover */
+  --color-bg-subtlest: var(--gray-50);         /* 빈 상태 안내 상자 */
+  --color-bg-muted: var(--neutral-300);        /* 배너 점(꺼진 것) */
+  --color-bg-danger: var(--red-50);
+  --color-text-primary: var(--neutral-900);    /* 제목·입력한 값 */
+  --color-text-body: var(--neutral-700);       /* 본문·요약·날짜·작성자·댓글 내용 */
+  --color-text-sub: var(--neutral-500);        /* 도움말·placeholder·댓글 날짜 */
+  --color-text-disabled: var(--gray-400);      /* 꺼진 버튼 글자 */
+  --color-text-inverse: var(--neutral-0);      /* 초록 바탕 위 흰 글자 */
+  --color-text-danger: var(--red-700);
+  --color-border-subtle: var(--gray-100);      /* 입력칸·탑바 테두리 */
+  --color-border-default: var(--gray-300);     /* 구분선(본문 아래·댓글 사이) */
+  --color-border-control: var(--neutral-300);  /* 좋아요 버튼·필터 칩 테두리 */
+  --color-border-danger: var(--red-500);
+  --color-border-danger-soft: var(--red-300);
+  --color-icon-like: var(--red-500);           /* 좋아요 누른 하트. 값은 border-danger와 같지만 뜻이 달라 따로 둔다 */
+
+  /* --- 간격 (Figma Spacing 컬렉션 space/N). 이름의 숫자 = px. 디자이너와 "간격 24"처럼 같은 말로 대화하려고 숫자 이름을 썼다 --- */
+  --space-4: 4px;   --space-6: 6px;   --space-8: 8px;   --space-10: 10px;  --space-12: 12px;
+  --space-14: 14px; --space-16: 16px; --space-20: 20px; --space-24: 24px;  --space-28: 28px;
+  --space-32: 32px; --space-40: 40px; --space-50: 50px; --space-65: 65px;  --space-100: 100px;
+
+  /* --- 모서리 (Figma Spacing 컬렉션 radius/*) --- */
+  --radius-xs: 4px;      /* 배너 점 */
+  --radius-sm: 6px;      /* 버튼·태그 */
+  --radius-md: 8px;      /* 입력칸 */
+  --radius-lg: 12px;     /* AI 요약 상자·빈 상태 상자 */
+  --radius-xl: 16px;     /* 카드 썸네일 */
+  --radius-2xl: 32px;    /* 챗봇 패널 */
+  --radius-thumb: 33.8px;/* 큰 썸네일(배너·상세). Figma 원본 값 그대로 */
+  --radius-full: 999px;  /* 알약 모양 */
+
+  /* --- 글자 크기 (Figma 글자 스타일의 크기와 같다) --- */
+  --font-size-11: 11px; --font-size-12: 12px; --font-size-13: 13px; --font-size-14: 14px; --font-size-15: 15px;
+  --font-size-16: 16px; --font-size-18: 18px; --font-size-20: 20px; --font-size-22: 22px; --font-size-24: 24px;
+  --font-size-32: 32px; --font-size-36: 36px; --font-size-48: 48px;
 
   --content: 1200px;        /* 기본 본문 폭 (상세·작성). 글을 읽고 쓰는 화면이라 한 줄이 너무 길지 않게 둔다 */
   --content-wide: 1440px;   /* 카드 목록 화면(메인·검색)과 탑바의 최대 폭. 발표 화면(1920px)에서 좌우 여백이 각 240px */
@@ -29,15 +87,15 @@ html, body { margin: 0; }
 html { scroll-padding-top: 60px; }
 body {
   font-family: "Noto Sans KR", system-ui, sans-serif;
-  color: #000;
-  background: var(--lightBg);
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
   line-height: normal;
 }
 a { color: inherit; text-decoration: none; }
 button, input, textarea { font: inherit; color: inherit; }
 img { display: block; }
 p, h1, h2, h3 { margin: 0; }
-:focus-visible { outline: 2px solid var(--mainColor); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--color-brand-primary); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
 /* 모바일에서 두 번 탭 확대 대기(약 300ms)를 없애 누르자마자 반응하게 */
@@ -51,9 +109,9 @@ a, button, input, textarea, summary { touch-action: manipulation; }
   top: -100px;
   z-index: 100;
   padding: 10px 16px;
-  border-radius: 6px;
-  background: var(--mainColor);
-  color: #fff;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-primary);
+  color: var(--color-text-inverse);
   font-weight: 500;
 }
 .skip-link:focus { top: 12px; }
@@ -78,8 +136,8 @@ a, button, input, textarea, summary { touch-action: manipulation; }
   top: 0;
   z-index: 10;
   height: 60px;
-  background: var(--lightBg);
-  border-bottom: 2px solid var(--greyColor);   /* box-sizing: border-box라 탑바 전체 높이는 60px 그대로 */
+  background: var(--color-bg-surface);
+  border-bottom: 2px solid var(--color-border-subtle);   /* box-sizing: border-box라 탑바 전체 높이는 60px 그대로 */
   display: flex;
   justify-content: center;
 }
@@ -89,7 +147,7 @@ a, button, input, textarea, summary { touch-action: manipulation; }
   align-items: center;
   justify-content: space-between;
 }
-.topbar__nav { display: flex; align-items: center; gap: 20px; }
+.topbar__nav { display: flex; align-items: center; gap: var(--space-20); }
 .topbar__search { display: block; width: 24px; height: 24px; }
 
 /* 로고: Figma siteLogo/1_lockup-divider를 85%로 줄인 크기 (원본은 "포트폴리오"에 비해 로고가 너무 커 보였다).
@@ -125,76 +183,76 @@ a, button, input, textarea, summary { touch-action: manipulation; }
   justify-content: center;
   padding: 10px 16px;
   border: 0;
-  border-radius: 6px;
-  font-size: 16px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-16);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   /* 색 변화만 부드럽게(150ms). 위치·크기는 움직이지 않는다 — 자주 누르는 버튼이라 눈에 띄는 움직임은 방해가 된다 */
   transition: background-color 150ms ease, color 150ms ease;
 }
-.btn--primary { background: var(--mainColor); color: #fff; }
-.btn--secondary { background: var(--greyColor); color: #000; }
+.btn--primary { background: var(--color-brand-primary); color: var(--color-text-inverse); }
+.btn--secondary { background: var(--color-bg-subtle); color: var(--color-text-primary); }
 @media (hover: hover) and (pointer: fine) {
-  .btn--primary:hover { background: var(--mainColor_dark); }
-  .btn--secondary:hover { background: #E5E8EB; }
+  .btn--primary:hover { background: var(--color-brand-strong); }
+  .btn--secondary:hover { background: var(--color-bg-subtle-hover); }
 }
 /* unactive: 회색 바탕 + 연회색 글자 (연한 초록 + 흰 글자는 안 보여서 바꾼 B안) */
 .btn:disabled,
 .btn[aria-disabled="true"] {
-  background: var(--greyColor);
-  color: var(--disabledText);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-disabled);
   cursor: not-allowed;
 }
 .btn.is-loading { cursor: progress; }
 
 /* ------------------------------------------------------------ 태그 칩 (Frame 1) */
-.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-list { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 .tag {
   display: inline-flex;
   align-items: center;
   padding: 4px 12px;
-  border-radius: 6px;
-  background: var(--subGreen);
-  color: var(--mainColor);
-  font-size: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-primary);
+  font-size: var(--font-size-12);
   font-weight: 500;
   white-space: nowrap;
 }
 
 /* ------------------------------------------------------------ input / textarea / tagInput */
-.field { display: flex; flex-direction: column; gap: 12px; width: 100%; }
-.field__label-row { display: flex; align-items: center; gap: 6px; }
-.field__label { font-size: 18px; font-weight: 500; }
+.field { display: flex; flex-direction: column; gap: var(--space-8); width: 100%; }
+.field__label-row { display: flex; align-items: center; gap: var(--space-6); }
+.field__label { font-size: var(--font-size-18); font-weight: 500; }
 .field__box {
   width: 100%;
   padding: 14px 16px;
-  background: var(--lightBg);
+  background: var(--color-bg-surface);
   /* 테두리 두께: 평소 1.5px, hover·focus 2px.
      실제 border는 1px로 고정하고, 나머지 두께는 안쪽 그림자(inset box-shadow)로 더한다.
      - 브라우저는 border-width를 화면 픽셀 단위로 내림한다 → 일반 모니터(배율 1)에서 1.5px는 1px로 그려져 티가 안 난다.
        그림자 두께는 내림하지 않아서 1.5px가 그대로 보인다.
      - border를 두껍게 하면 칸이 커져 아래 내용이 들썩이는데, 그림자는 칸 크기를 바꾸지 않는다. */
   --ring: 0.5px;                    /* border 1px + 0.5px = 1.5px */
-  border: 1px solid var(--greyColor);
-  box-shadow: inset 0 0 0 var(--ring) var(--greyColor);
-  border-radius: 8px;
-  font-size: 16px;
-  color: #000;                      /* 입력된 값은 검정 */
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: inset 0 0 0 var(--ring) var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-16);
+  color: var(--color-text-primary);  /* 입력된 값은 검정 */
   outline: none;                    /* 대신 포커스 때 테두리를 초록 2px로 바꾼다(아래 :focus) */
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.field__box::placeholder { color: var(--subText); }
+.field__box::placeholder { color: var(--color-text-sub); }
 /* hover·focus: 그림자를 1px로 늘려 border 1px + 1px = 2px */
 @media (hover: hover) and (pointer: fine) {
-  .field__box:hover { --ring: 1px; border-color: var(--mainColor_light); box-shadow: inset 0 0 0 var(--ring) var(--mainColor_light); }
+  .field__box:hover { --ring: 1px; border-color: var(--color-brand-soft); box-shadow: inset 0 0 0 var(--ring) var(--color-brand-soft); }
 }
 .field__box:focus,
-.field__box:focus-within { --ring: 1px; border-color: var(--mainColor); box-shadow: inset 0 0 0 var(--ring) var(--mainColor); }
+.field__box:focus-within { --ring: 1px; border-color: var(--color-brand-primary); box-shadow: inset 0 0 0 var(--ring) var(--color-brand-primary); }
 textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
-.field__helper { font-size: 13px; color: var(--subText); }
-.field__error { font-size: 13px; color: var(--dangerText); }
-.field.is-error .field__box { border-color: var(--dangerBorder); box-shadow: inset 0 0 0 var(--ring) var(--dangerBorder); }
+.field__helper { font-size: var(--font-size-13); color: var(--color-text-sub); }
+.field__error { font-size: var(--font-size-13); color: var(--color-text-danger); }
+.field.is-error .field__box { border-color: var(--color-border-danger); box-shadow: inset 0 0 0 var(--ring) var(--color-border-danger); }
 /* 오류 칸: 평소 빨강 1.5px, hover·focus 빨강 2px */
 .field.is-error .field__box:focus,
 .field.is-error .field__box:focus-within { --ring: 1px; }
@@ -205,10 +263,10 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 /* AI 초안 배지 (03-1에서 사용, 초안으로 채운 칸에만) */
 .badge-ai {
   padding: 4px 12px;
-  border-radius: 6px;
-  background: var(--subGreen);
-  color: var(--mainColor);
-  font-size: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-primary);
+  font-size: var(--font-size-12);
   font-weight: 500;
 }
 
@@ -216,7 +274,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   padding: 12px 16px;
   cursor: text;
 }
@@ -232,26 +290,26 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   border: 0;
   outline: none;
   padding: 0;
-  font-size: 16px;
+  font-size: var(--font-size-16);
   background: transparent;
 }
-.tag-input__text::placeholder { color: var(--subText); }
+.tag-input__text::placeholder { color: var(--color-text-sub); }
 
 /* ------------------------------------------------------------ 포트폴리오 카드 (link_div) */
 .card-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));   /* 본문 폭을 반씩 나눈다 (1200 → 575씩, 1440 → 695씩). minmax(0,…)는 긴 제목이 칸을 밀어내지 않게 */
-  column-gap: 50px;
-  row-gap: 65px;
+  column-gap: var(--space-50);
+  row-gap: var(--space-65);
 }
 /* 카드 높이 규칙 (4:3 + C안):
    - 사진은 240px 너비에 4:3 비율로 고정 → 240 x 180. 카드마다 사진 크기가 늘 같아야 목록이 가지런하다.
    - 글 영역도 사진과 같은 180px로 고정 → 사진과 글의 위·아래 끝이 딱 맞는다.
    - 180px 안에 "제목 2줄 + AI 요약 2줄(결정사항 1장) + 날짜 + 태그"가 들어가도록
      줄 간격과 간격만 살짝 줄였다. 더 길면 말줄임(…)으로 자른다. */
-.card { --card-h: 180px; display: flex; align-items: flex-start; gap: 50px; }
+.card { --card-h: 180px; display: flex; align-items: flex-start; gap: var(--space-50); }
 @media (hover: hover) and (pointer: fine) {
-  .card:hover .card__title { color: var(--mainColor); }   /* Figma link_div hover 변형과 같은 브랜드 초록 #02B86F */
+  .card:hover .card__title { color: var(--color-brand-primary); }   /* Figma link_div hover 변형과 같은 브랜드 초록 #02B86F */
 }
 .card__info {
   flex: 1;        /* 사진(240px)은 그대로 두고, 넓어진 만큼 글 영역이 늘어난다 (1200폭에서는 예전과 같은 285px) */
@@ -261,11 +319,11 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;   /* 제목·요약은 위, 태그는 아래 끝에 붙인다 */
-  gap: 6px;
+  gap: var(--space-6);
 }
-.card__text { display: flex; flex-direction: column; gap: 8px; }
+.card__text { display: flex; flex-direction: column; gap: var(--space-8); }
 .card__title {
-  font-size: 24px;
+  font-size: var(--font-size-24);
   font-weight: 500;
   line-height: 1.3;
   word-break: keep-all;
@@ -278,9 +336,9 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   overflow: hidden;
 }
 .card__summary {
-  font-size: 16px;
+  font-size: var(--font-size-16);
   line-height: 1.4;
-  opacity: 0.65;
+  color: var(--color-text-body);
   display: -webkit-box;             /* AI 요약은 최대 2줄 (결정사항 1장) */
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -293,20 +351,20 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   flex: none;
   width: 240px;
   aspect-ratio: 4 / 3;   /* 높이를 따로 적지 않고 비율로 정한다 → 너비만 바꿔도 4:3이 유지된다 */
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   overflow: hidden;
-  background: var(--greyColor);
+  background: var(--color-bg-subtle);
 }
 .card__thumb img, .thumb-img { width: 100%; height: 100%; object-fit: cover; }   /* 사진이 4:3이 아니면 가운데를 잘라 채운다 */
 
 /* 날짜 | 글쓴이 — 세로 구분선은 Figma의 가로선 SVG를 90도 돌려 쓴다 */
-.meta { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-.meta__text { opacity: 0.65; white-space: nowrap; }
+.meta { display: flex; align-items: center; gap: var(--space-6); font-size: var(--font-size-12); }
+.meta__text { color: var(--color-text-body); white-space: nowrap; }
 .meta__divider { display: flex; align-items: center; justify-content: center; width: 0; height: 10px; }
 .meta__divider img { flex: none; transform: rotate(90deg); }
 
 /* ------------------------------------------------------------ pageList */
-.pager { display: flex; justify-content: center; gap: 10px; }
+.pager { display: flex; justify-content: center; gap: var(--space-10); }
 .pager__btn {
   display: flex;
   align-items: center;
@@ -314,9 +372,9 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 8px;
-  background: var(--lightBg);
-  font-size: 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  font-size: var(--font-size-16);
   font-weight: 700;
   line-height: 24px;
   font-variant-numeric: tabular-nums;   /* 숫자마다 폭이 같아 번호가 바뀌어도 줄이 흔들리지 않게 */
@@ -324,9 +382,9 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   transition: background-color 150ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  a.pager__btn:hover { background: var(--greyColor); }
+  a.pager__btn:hover { background: var(--color-bg-subtle); }
 }
-.pager__btn[aria-current="page"] { background: var(--greyColor); }
+.pager__btn[aria-current="page"] { background: var(--color-bg-subtle); }
 .pager__btn[aria-disabled="true"] { opacity: 0.3; cursor: default; }
 /* Figma rightIcon: rotate(180deg) + scaleY(-1) = 좌우 뒤집기 */
 .pager__next-icon { transform: rotate(180deg) scaleY(-1); }
@@ -339,8 +397,8 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   width: 64px;
   height: 64px;
   border: 0;
-  border-radius: 32px;
-  background: var(--mainColor);
+  border-radius: var(--radius-2xl);
+  background: var(--color-brand-primary);
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.16);
   display: flex;
   align-items: center;
@@ -350,29 +408,40 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 }
 .ai-fab { transition: background-color 150ms ease; }
 @media (hover: hover) and (pointer: fine) {
-  .ai-fab:hover { background: var(--mainColor_dark); }
+  .ai-fab:hover { background: var(--color-brand-strong); }
 }
 
 /* ------------------------------------------------------------ 상태 문구 */
-.state-msg { padding: 64px 24px; text-align: center; color: var(--subText); font-size: 16px; }
+.state-msg { padding: 64px 24px; text-align: center; color: var(--color-text-sub); font-size: var(--font-size-16); }
 
 /* ============================================================ 01 목록 */
-.list-body { display: flex; flex-direction: column; align-items: center; gap: 100px; }
+.list-body { display: flex; flex-direction: column; align-items: center; gap: var(--space-100); }
 .list-body > * { width: 100%; }
-.section-title { font-size: 36px; font-weight: 700; }
-.portfolio { display: flex; flex-direction: column; gap: 65px; }
+.section-title { font-size: var(--font-size-36); font-weight: 700; }
+.portfolio { display: flex; flex-direction: column; gap: var(--space-65); }
 
 /* popularBanner — 슬라이드 배너 C안 */
 .banner {
   --banner-interval: 5000ms;        /* 자동 넘김 간격. JS가 같은 값으로 덮어쓴다 */
-  --banner-fade: 300ms;
+  /* 슬라이드 전환 속도. 들어올 때는 천천히 자리 잡고(900ms), 나갈 때는 그 절반쯤에 비켜 준다(450ms).
+     왜 느리게? 배너는 5초에 한 번 넘어가는 "보여 주는" 영역이라, 버튼 반응처럼 빠를 필요가 없다.
+     천천히 미끄러져야 방향이 눈에 들어오고 차분해 보인다.
+     왜 들어올 때와 나갈 때를 다르게? 눈은 새로 들어오는 슬라이드를 따라가므로 그쪽이 부드러워야 하고,
+     나가는 슬라이드가 오래 남아 있으면 두 장이 겹쳐 보여 지저분하다.
+     속도를 바꾸고 싶으면 이 두 값만 고치면 된다. */
+  --banner-enter: 900ms;
+  --banner-exit: 450ms;
+  --banner-shift: 40px;             /* 밀려 들어오는 거리. 크게 하면 정신없고, 작으면 방향이 안 느껴진다 */
+  --dir: 1;                         /* 넘기는 방향. 다음(→) = 1, 이전(←) = -1. JS가 넘길 때마다 바꾼다 */
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--space-32);
 }
 /* 슬라이드를 grid의 같은 칸(1/1)에 겹쳐 둔다. position: absolute와 달리 높이가 가장 긴 슬라이드에
-   맞춰지므로, 제목이 1줄↔2줄로 바뀌어도 아래 목록이 들썩이지 않는다. */
-.banner__slides { display: grid; }
+   맞춰지므로, 제목이 1줄↔2줄로 바뀌어도 아래 목록이 들썩이지 않는다.
+   overflow: clip — 옆에서 밀려 들어오는 슬라이드가 배너 밖으로 삐져나와 가로 스크롤바가 깜빡이지 않게 자른다.
+   (hidden과 달리 스크롤 영역을 만들지 않는다. clip-margin 6px은 포커스 테두리(2px + 간격 2px)가 잘리지 않게 남긴 여유) */
+.banner__slides { display: grid; overflow: clip; overflow-clip-margin: 6px; }
 .banner__slide {
   grid-area: 1 / 1;
   display: flex;
@@ -381,20 +450,40 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   opacity: 0;
   filter: blur(2px);                /* 겹쳐 바뀌는 순간의 거친 느낌을 살짝 가린다 */
   visibility: hidden;
-  /* 사라질 때: 페이드가 끝난 뒤(300ms 뒤)에 visibility를 꺼서 클릭·포커스를 막는다 */
-  transition: opacity var(--banner-fade) ease, filter var(--banner-fade) ease, visibility 0s linear var(--banner-fade);
+  /* 나가는 쪽: 넘기는 방향의 반대로 빠진다. 다음(→)을 누르면 옛 슬라이드는 왼쪽으로 밀려난다. */
+  transform: translateX(calc(var(--dir) * var(--banner-shift) * -1));
+  /* 나갈 때는 점점 빨라지는 곡선 — 처음엔 제자리에 있다가 스르륵 비켜 주는 느낌.
+     다 사라진 뒤(--banner-exit 뒤)에 visibility를 꺼서 클릭·포커스를 막는다 */
+  transition:
+    opacity var(--banner-exit) ease,
+    filter var(--banner-exit) ease,
+    transform var(--banner-exit) cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear var(--banner-exit);
 }
 .banner__slide.is-active {
   opacity: 1;
   filter: none;
   visibility: visible;
-  transition: opacity var(--banner-fade) ease, filter var(--banner-fade) ease, visibility 0s;
+  transform: none;
+  /* 들어올 때는 처음에 빠르고 끝에서 아주 천천히 멈추는 곡선 — 미끄러져 와서 제자리에 사뿐히 붙는 느낌.
+     흐림이 걷히는 건 움직임보다 조금 빨리(2/3 시간) 끝나게 해서, 멈추기 전에 글이 또렷해진다. */
+  transition:
+    opacity calc(var(--banner-enter) * 2 / 3) ease,
+    filter calc(var(--banner-enter) * 2 / 3) ease,
+    transform var(--banner-enter) cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+/* 들어오기 직전 출발점: 넘기는 방향 쪽(다음이면 오른쪽 40px)에 transition 없이 순간이동해 둔다.
+   JS가 이 클래스를 붙였다 떼면, 거기서부터 제자리(is-active)로 미끄러져 들어온다. */
+.banner__slide.is-entering {
+  transform: translateX(calc(var(--dir) * var(--banner-shift)));
+  transition: none;
 }
 /* 글 영역 = 배너 폭 - 600px (사진 451 + 글과 사진 사이 149). 1200폭에서는 예전과 같은 600px, 1440폭에서는 840px.
    600px로 고정해 두면 넓은 화면에서 남는 폭이 전부 글과 사진 사이 빈 공간이 되어 휑해진다. */
-.banner__info { width: calc(100% - 600px); display: flex; flex-direction: column; gap: 20px; }
+.banner__info { width: calc(100% - 600px); display: flex; flex-direction: column; gap: var(--space-20); }
 .banner__title {
-  font-size: 32px;
+  font-size: var(--font-size-32);
   font-weight: 700;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -406,15 +495,15 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   overflow: hidden;
 }
 .banner__summary {
-  font-size: 20px;
-  opacity: 0.65;
+  font-size: var(--font-size-20);
+  color: var(--color-text-body);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.banner__meta { display: flex; align-items: center; gap: 12px; font-size: 24px; }
-.banner__meta .meta__text { opacity: 0.65; }
+/* 날짜·작성자는 부가 정보라 요약(20px)보다 작게. 예전 24px는 제목(32px) 다음으로 커서 요약보다 눈에 먼저 띄었다 */
+.banner__meta { display: flex; align-items: center; gap: var(--space-12); font-size: var(--font-size-16); }
 .banner__meta .meta__divider { height: 20px; }
 /* 배너 사진도 카드와 같은 4:3. Figma 원본(507x338, 3:2)에서 높이 338px는 그대로 두고 너비를 줄였다
    → 배너 전체 높이가 안 바뀌어서 아래 목록이 밀리지 않는다. (338 x 4/3 ≈ 451) */
@@ -422,29 +511,29 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   flex: none;
   height: 338px;
   aspect-ratio: 4 / 3;
-  border-radius: 33.8px;
+  border-radius: var(--radius-thumb);
   overflow: hidden;
-  background: var(--greyColor);
+  background: var(--color-bg-subtle);
 }
 .banner__controls { display: flex; align-items: center; justify-content: space-between; }
-.banner__dots { display: flex; align-items: center; gap: 4px; }
+.banner__dots { display: flex; align-items: center; gap: var(--space-4); }
 .banner__dot {
   width: 8px;
   height: 8px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
-  background: #D9D9D9;
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-muted);
   cursor: pointer;
 }
 /* 활성 점 = 진행 바. 연한 초록 바탕 위에 진한 초록이 5초 동안 왼쪽부터 차오른다.
    width가 아니라 transform: scaleX로 늘린다 — 레이아웃 계산 없이 GPU에서 그려져서 부드럽다. */
 .banner__dot { position: relative; overflow: hidden; }
-.banner__dot[aria-current="true"] { width: 28px; background: var(--mainColor_light); }
+.banner__dot[aria-current="true"] { width: 28px; background: var(--color-brand-soft); }
 .banner__progress {
   position: absolute;
   inset: 0;
-  background: var(--mainColor);
+  background: var(--color-brand-primary);
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -457,12 +546,12 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .banner.is-manual .banner__dot[aria-current="true"] .banner__progress { animation: none; transform: scaleX(1); }
 @keyframes banner-progress { to { transform: scaleX(1); } }
 
-/* OS의 "동작 줄이기"를 켠 사용자: 페이드 없이 바로 바뀐다 */
+/* OS의 "동작 줄이기"를 켠 사용자: 옆으로 움직이지 않고, 페이드도 없이 바로 바뀐다 */
 @media (prefers-reduced-motion: reduce) {
-  .banner__slide, .banner__slide.is-active { transition: none; filter: none; }
+  .banner__slide, .banner__slide.is-active, .banner__slide.is-entering { transition: none; filter: none; transform: none; }
 }
-.banner__arrows { display: flex; align-items: center; gap: 12px; }
-.banner__count { font-size: 16px; font-weight: 500; color: var(--subText); font-variant-numeric: tabular-nums; }
+.banner__arrows { display: flex; align-items: center; gap: var(--space-12); }
+.banner__count { font-size: var(--font-size-16); font-weight: 500; color: var(--color-text-sub); font-variant-numeric: tabular-nums; }
 .banner__arrow {
   width: 40px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer;
   border-radius: 50%;
@@ -473,41 +562,45 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 }
 
 /* ============================================================ 02 상세 */
-.detail { display: flex; flex-direction: column; gap: 50px; }
-.back-link { font-size: 16px; font-weight: 500; color: var(--subText); transition: color 150ms ease; }
+.detail { display: flex; flex-direction: column; gap: var(--space-50); }
+.back-link { font-size: var(--font-size-16); font-weight: 500; color: var(--color-text-sub); transition: color 150ms ease; }
 @media (hover: hover) and (pointer: fine) {
-  .back-link:hover { color: #000; }
+  .back-link:hover { color: var(--color-text-primary); }
 }
 .detail__thumb {
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 33.8px;
+  border-radius: var(--radius-thumb);
   overflow: hidden;
-  background: var(--greyColor);
+  background: var(--color-bg-subtle);
 }
-.detail__actions { display: flex; align-items: center; gap: 12px; }
-.detail__info { display: flex; flex-direction: column; gap: 14px; }
-.detail__title { font-size: 48px; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
-.detail__writer { display: flex; flex-direction: column; gap: 12px; padding-top: 34px; }
-.detail__author { font-size: 24px; }
-.detail__date { font-size: 14px; opacity: 0.65; }
+.detail__actions { display: flex; align-items: center; gap: var(--space-12); }
+.detail__info { display: flex; flex-direction: column; gap: var(--space-14); }
+.detail__title { font-size: var(--font-size-48); font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.detail__writer { display: flex; flex-direction: column; gap: var(--space-12); padding-top: 34px; }
+.detail__author { font-size: var(--font-size-24); }
+.detail__date { font-size: var(--font-size-14); color: var(--color-text-body); }
 /* overflow-wrap: anywhere — 본문·댓글에 띄어쓰기 없는 긴 URL이 있어도 화면 밖으로 넘치지 않고 줄바꿈된다 */
 /* 본문 글자: 예전엔 검정에 opacity 0.65(≈#595959)라 긴 글이 흐리게 읽혔다 → 진한 회색(#404040, 흰 바탕 위 검정 75%)으로.
    opacity 대신 color로 바꾼 이유: opacity는 글자뿐 아니라 선택 영역·링크 등 안쪽 전부를 같이 흐리게 만든다. */
-.detail__body { font-size: 18px; color: #404040; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
-.detail__divider { width: 100%; height: 1px; }
-.comment-title { font-size: 24px; font-weight: 700; }
+.detail__body { font-size: var(--font-size-18); color: var(--color-text-body); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+/* 본문과 댓글 사이 구분선. 예전엔 검정 25% SVG 그림(≈#BFBFBF)이라 댓글 선과 색이 따로 놀았다.
+   그림 대신 <hr>에 댓글 선과 같은 변수(--lineColor)를 써서, 색을 바꿀 때 한 곳만 고치면 둘이 같이 바뀌게 했다. */
+.detail__divider { width: 100%; height: 0; margin: 0; border: 0; border-top: 1px solid var(--color-border-default); }
+.comment-title { font-size: var(--font-size-24); font-weight: 700; }
+/* 댓글 수는 브랜드 초록으로 — "댓글"이라는 글자와 구분돼서 숫자가 한눈에 들어온다 */
+.comment-title__count { color: var(--color-brand-primary); font-variant-numeric: tabular-nums; }
 
 /* likeButton */
 .like-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   padding: 8px 14px;
-  background: #fff;
-  border: 1px solid #D9D9D9;
-  border-radius: 6px;
-  font-size: 15px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-15);
   font-weight: 500;
   font-variant-numeric: tabular-nums;   /* 22 → 23처럼 숫자가 바뀌어도 버튼 폭이 흔들리지 않게 */
   cursor: pointer;
@@ -515,26 +608,26 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 }
 .like-btn img { width: 20px; height: 20px; }
 @media (hover: hover) and (pointer: fine) {
-  .like-btn:not(.is-liked):hover { border-color: var(--disabledText); }
-  .like-btn.is-liked:hover { border-color: var(--dangerBorderSoft); }
+  .like-btn:not(.is-liked):hover { border-color: var(--color-text-disabled); }
+  .like-btn.is-liked:hover { border-color: var(--color-border-danger-soft); }
 }
 /* 좋아요를 누른 순간: 하트가 1.25배로 톡 커졌다 제자리로 (300ms, 처음이 빠른 곡선) */
 #like-icon.is-popping { animation: heart-pop 300ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes heart-pop { 40% { transform: scale(1.25); } }
 /* 누른 상태는 빨강: 초록(mainColor)은 버튼·링크 같은 '할 수 있는 동작' 색이라, 이미 누른 하트와 구분되게 한다 */
-.like-btn.is-liked { border-color: var(--likeRed); color: var(--likeRed); }
+.like-btn.is-liked { border-color: var(--color-icon-like); color: var(--color-icon-like); }
 
 /* aiSummary (버튼 + 요약 박스) */
-.ai-summary { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.ai-summary { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-16); }
 .ai-box {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   padding: 24px 28px;
-  background: var(--subGreen);
-  border: 1px solid var(--mainColor);
-  border-radius: 12px;
+  background: var(--color-brand-subtle);
+  border: 1px solid var(--color-brand-primary);
+  border-radius: var(--radius-lg);
 }
 /* 열 때: 버튼 쪽(위)에서 4px 내려오며 나타난다(200ms). 닫을 때: 120ms 흐려진 뒤 숨김(JS가 animationend에 hidden).
    닫는 쪽을 더 짧게 — 사용자가 이미 다 읽고 닫는 거라 빨리 치워 주는 게 낫다. */
@@ -542,40 +635,44 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .ai-box.is-closing { animation: ai-box-out 120ms ease forwards; }
 @keyframes ai-box-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes ai-box-out { to { opacity: 0; } }
-.ai-box__text.is-empty { color: var(--subText); }
+.ai-box__text.is-empty { color: var(--color-text-sub); }
 .ai-box__head { display: flex; align-items: center; justify-content: space-between; }
-.ai-box__title { font-size: 18px; font-weight: 700; color: var(--mainColor); }
-.ai-box__text { font-size: 16px; line-height: 1.5; }
+.ai-box__title { font-size: var(--font-size-18); font-weight: 700; color: var(--color-brand-primary); }
+.ai-box__text { font-size: var(--font-size-16); line-height: 1.5; }
 
 /* toolChip — 쉬운 이름 + 원래 tool 이름(작게) */
-.tool-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-list { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 .tool-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   padding: 4px 10px;
-  border-radius: 6px;
-  background: var(--greyColor);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
   white-space: nowrap;
 }
-.tool-chip__label { font-size: 12px; font-weight: 500; opacity: 0.8; }
-.tool-chip__name { font-size: 11px; color: var(--subText); }
+.tool-chip__label { font-size: var(--font-size-12); font-weight: 500; opacity: 0.8; }
+.tool-chip__name { font-size: var(--font-size-11); color: var(--color-text-sub); }
 
 /* 댓글 */
-.comment-form { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
-.submit-row { display: flex; align-items: center; justify-content: flex-end; gap: 12px; width: 100%; }
+.comment-form { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-24); }
+.submit-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-12); width: 100%; }
 .comment-list { display: flex; flex-direction: column; }
+/* 첫 댓글 위에도 선을 그어, 댓글 하나하나가 위아래 선 사이에 놓이게 한다.
+   :not(:empty) — 댓글이 0개일 때 빈 목록 위에 선만 덩그러니 남지 않게 */
+.comment-list:not(:empty) { border-top: 1px solid var(--color-border-default); }
 .comment {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--greyColor);
+  gap: var(--space-6);          /* 글쓴이 줄과 댓글 내용을 붙여서 "한 묶음"으로 읽히게 */
+  padding: 28px 0;
+  /* 예전 greyColor(#F2F4F6)는 흰 바탕과 거의 같아서 선이 안 보였다. 본문 아래 구분선(detail__divider)과 같은 색 변수를 쓴다 */
+  border-bottom: 1px solid var(--color-border-default);
 }
-.comment__head { display: flex; align-items: center; gap: 12px; }
-.comment__author { font-size: 16px; font-weight: 500; }
-.comment__date { font-size: 13px; color: var(--subText); }
-.comment__body { font-size: 14px; opacity: 0.65; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.comment__head { display: flex; align-items: center; gap: var(--space-12); }
+.comment__author { font-size: var(--font-size-16); font-weight: 500; }
+.comment__date { font-size: var(--font-size-13); color: var(--color-text-sub); }
+.comment__body { font-size: var(--font-size-14); color: var(--color-text-body); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 /* 방금 등록한 댓글: 아래에서 살짝 올라오며 나타나고(250ms), 연한 초록 배경이 1.6초에 걸쳐 사라진다.
    왜 댓글 자체의 배경이 아니라 ::before인가?
    - 댓글 칸에 그대로 칠하면 글자가 배경 가장자리에 딱 붙어 보인다.
@@ -589,8 +686,8 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   position: absolute;
   inset: 0 -16px 1px;
   z-index: -1;
-  border-radius: 8px;
-  background: var(--subGreen);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-subtle);
   opacity: 0;
   animation: comment-highlight 1600ms ease-out;
 }
@@ -598,15 +695,15 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 @keyframes comment-highlight { from { opacity: 1; } to { opacity: 0; } }
 
 /* ============================================================ 03 작성 */
-.write { display: flex; align-items: flex-start; gap: 40px; }
-.write__form { width: 720px; display: flex; flex-direction: column; gap: 28px; }
-.write__title { font-size: 36px; font-weight: 700; }
-.link-group { display: flex; flex-direction: column; gap: 8px; }
-.link-row { display: flex; align-items: flex-end; gap: 8px; }
+.write { display: flex; align-items: flex-start; gap: var(--space-40); }
+.write__form { width: 720px; display: flex; flex-direction: column; gap: var(--space-28); }
+.write__title { font-size: var(--font-size-36); font-weight: 700; }
+.link-group { display: flex; flex-direction: column; gap: var(--space-8); }
+.link-row { display: flex; align-items: flex-end; gap: var(--space-8); }
 .link-row .field { flex: 1; }
 .link-row__btn { padding-bottom: 5px; }          /* 입력 박스와 버튼의 세로 가운데를 맞춘다 */
-.write__actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.write__actions-right { display: flex; align-items: center; gap: 12px; }
+.write__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); }
+.write__actions-right { display: flex; align-items: center; gap: var(--space-12); }
 
 /* aiReviewPanel (guide 상태) */
 .review-panel {
@@ -614,65 +711,65 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   width: 440px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-24);
   padding: 24px;
-  background: var(--subGreen);
-  border: 1px solid var(--mainColor);
-  border-radius: 12px;
+  background: var(--color-brand-subtle);
+  border: 1px solid var(--color-brand-primary);
+  border-radius: var(--radius-lg);
   position: sticky;
   top: 84px;   /* 고정 탑바 60px + 여백 24px. 24px였을 땐 스크롤하면 패널 윗부분이 탑바 밑에 가려졌다 */
 }
-.review-panel__title { font-size: 20px; font-weight: 700; color: var(--mainColor); }
-.review-panel__text { font-size: 15px; line-height: 1.5; }
-.review-panel__checks { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--subText); }
+.review-panel__title { font-size: var(--font-size-20); font-weight: 700; color: var(--color-brand-primary); }
+.review-panel__text { font-size: var(--font-size-15); line-height: 1.5; }
+.review-panel__checks { display: flex; flex-direction: column; gap: var(--space-8); font-size: var(--font-size-14); color: var(--color-text-sub); }
 
 /* ============================================================ 06 검색 */
-.search { display: flex; flex-direction: column; align-items: center; gap: 100px; }
+.search { display: flex; flex-direction: column; align-items: center; gap: var(--space-100); }
 .search > * { width: 100%; }
-.search-header { display: flex; flex-direction: column; gap: 24px; }
-.search-bar { display: flex; align-items: flex-end; gap: 12px; }
+.search-header { display: flex; flex-direction: column; gap: var(--space-24); }
+.search-bar { display: flex; align-items: flex-end; gap: var(--space-12); }
 .search-bar .field__box { flex: 1; }
 .search-bar__btn { padding-bottom: 5px; }
-.filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.filters__label { width: 48px; font-size: 16px; font-weight: 500; }
+.filters { display: flex; align-items: center; gap: var(--space-8); flex-wrap: wrap; }
+.filters__label { width: 48px; font-size: var(--font-size-16); font-weight: 500; }
 
 /* filterChip — selected: 초록 채움 + × / unselected: 테두리 */
 .filter-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 14px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-14);
   font-weight: 500;
   cursor: pointer;
-  background: #fff;
-  border: 1px solid #D9D9D9;
-  color: #444;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-control);
+  color: var(--color-text-body);   /* 예전 #444 → 본문 회색으로 통일 */
 }
 .filter-chip { transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease; }
 @media (hover: hover) and (pointer: fine) {
-  .filter-chip:hover { border-color: var(--mainColor); }
+  .filter-chip:hover { border-color: var(--color-brand-primary); }
 }
-.filter-chip.is-selected { background: var(--mainColor); border-color: var(--mainColor); color: #fff; }
+.filter-chip.is-selected { background: var(--color-brand-primary); border-color: var(--color-brand-primary); color: var(--color-text-inverse); }
 .filter-chip img { width: 12px; height: 12px; }
 
-.results { display: flex; flex-direction: column; gap: 65px; }
-.results__title { font-size: 36px; font-weight: 700; }
-.results__title em { font-style: normal; color: var(--mainColor); }
+.results { display: flex; flex-direction: column; gap: var(--space-65); }
+.results__title { font-size: var(--font-size-36); font-weight: 700; }
+.results__title em { font-style: normal; color: var(--color-brand-primary); }
 
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   padding: 64px 24px;
-  border-radius: 12px;
-  background: #F9FAFB;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-subtlest);
   text-align: center;
 }
-.empty-state__title { font-size: 22px; font-weight: 700; }
-.empty-state__text { font-size: 16px; color: var(--subText); }
+.empty-state__title { font-size: var(--font-size-22); font-weight: 700; }
+.empty-state__text { font-size: var(--font-size-16); color: var(--color-text-sub); }
 .empty-state .btn { margin-top: 8px; }
 
 /* ============================================================ 동작 줄이기 (파일 맨 끝에 둬야 위 규칙들을 덮어쓴다)
