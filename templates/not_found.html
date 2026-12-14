@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}글을 찾을 수 없어요 · 정글 포트폴리오{% endblock %}
+{% block content %}
+<div class="empty-state">
+  <p class="empty-state__title">찾는 게시글이 없어요</p>
+  <p class="empty-state__text">삭제됐거나 주소가 잘못됐을 수 있어요.</p>
+  <a class="btn btn--primary" href="{{ url_for('page_list') }}">목록으로</a>
+</div>
+{% endblock %}

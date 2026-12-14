@@ -1,0 +1,26 @@
+{
+  "_설명": "유사도 3단계 기준값 실험(experiments/similarity_threshold.py)용 정답 쌍. posts.json의 key로 가리킨다. 기준값을 미리 정하지 않고, 이 세 묶음의 점수 분포를 보고 정한다.",
+  "near_duplicate": [
+    ["todoflow", "todoflow-v2"],
+    ["pintos-threads", "pintos-threads-2"],
+    ["rag-lecture-bot", "rag-lecture-bot-2"]
+  ],
+  "similar": [
+    ["pintos-threads", "pintos-vm"],
+    ["pintos-threads", "cpu-scheduler-sim"],
+    ["spring-shop", "spring-ticketing"],
+    ["node-chat", "go-chat"],
+    ["portfolio-next", "portfolio-gatsby"],
+    ["rag-lecture-bot", "rag-paper-search"],
+    ["rag-lecture-bot", "rag-team-wiki"],
+    ["kanban-socket", "node-chat"]
+  ],
+  "unrelated": [
+    ["todoflow", "pintos-vm"],
+    ["jungle-runner", "rag-paper-search"],
+    ["flutter-diet", "spring-ticketing"],
+    ["malloc-lab", "portfolio-next"],
+    ["weather-dashboard", "go-chat"],
+    ["study-timer-ext", "nest-community"]
+  ]
+}

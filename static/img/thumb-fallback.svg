@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320" fill="none">
+  <!-- 썸네일이 없거나 이미지 주소가 깨졌을 때 보여 주는 대체 이미지 -->
+  <rect width="480" height="320" fill="#F2F4F6"/>
+  <g stroke="#B0B8C1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="180" y="115" width="120" height="90" rx="12"/>
+    <circle cx="214" cy="146" r="10"/>
+    <path d="M186 196l38-34 26 22 18-14 28 26"/>
+  </g>
+</svg>

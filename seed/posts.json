@@ -1,0 +1,446 @@
+[
+  {
+    "key": "todoflow",
+    "author": "devpark",
+    "title": "TodoFlow: React + Flask 할 일 관리 앱",
+    "tags": ["React", "Flask", "TypeScript"],
+    "link_url": "https://github.com/devpark/todoflow",
+    "thumbnail_url": "https://img.jungle-portfolio.example/todoflow.png",
+    "likes": 31,
+    "created_at": "2026-11-04T21:10:00",
+    "body": "정글 입학 전부터 만들어 보고 싶었던 할 일 관리 앱입니다. 할 일을 드래그해서 순서를 바꾸고, 마감일이 다가오면 알림을 띄우고, 태그로 걸러 볼 수 있습니다.\n\n기술 스택\n- 프론트엔드: React(Vite, TypeScript), React Query\n- 백엔드: Flask REST API, SQLite\n- 배포: Render\n\n구현하면서 신경 쓴 점\n처음에는 useState를 여러 개 두고 상태를 바꿨는데, 할 일이 늘어나니 어디서 값이 바뀌는지 추적하기 어려웠습니다. useReducer로 바꾸고 액션 이름을 정하니 버그를 찾기가 훨씬 쉬워졌습니다. 체크 표시는 서버 응답을 기다리지 않고 먼저 화면에 반영하는 낙관적 업데이트로 처리했고, 실패하면 원래 상태로 되돌립니다.\n\n아쉬운 점\n테스트 코드를 거의 쓰지 못했습니다. 다음에는 API부터 테스트를 붙이고 싶습니다.",
+    "comments": [
+      {"author": "jungle_coach", "body": "낙관적 업데이트에서 실패했을 때 되돌리는 처리까지 한 점 좋네요. 실패 시 사용자에게 어떤 문구를 보여 주는지도 README에 적어 두면 좋겠어요.", "created_at": "2026-11-05T10:20:00"},
+      {"author": "minji_os", "body": "드래그 정렬 순서는 DB에 어떻게 저장하나요? position 값을 매번 전부 다시 쓰는지 궁금해요.", "created_at": "2026-11-05T13:02:00"},
+      {"author": "devpark", "body": "지금은 전부 다시 쓰고 있어요. 개수가 많아지면 사이 값을 쓰는 방식으로 바꿔 보려고 합니다.", "created_at": "2026-11-05T18:40:00"}
+    ]
+  },
+  {
+    "key": "todoflow-v2",
+    "author": "devpark",
+    "title": "TodoFlow v2 — React로 다시 만든 할 일 관리 앱",
+    "tags": ["React", "Flask", "TypeScript"],
+    "link_url": "https://github.com/devpark/todoflow",
+    "thumbnail_url": "https://img.jungle-portfolio.example/todoflow-v2.png",
+    "likes": 6,
+    "created_at": "2026-12-09T22:30:00",
+    "body": "할 일 관리 앱 TodoFlow를 다시 정리했습니다. 할 일을 드래그해서 순서를 바꾸고, 마감일 알림을 받고, 태그로 걸러 볼 수 있는 앱입니다.\n\n기술 스택\n- 프론트엔드: React(Vite, TypeScript), React Query\n- 백엔드: Flask REST API, SQLite\n\n바뀐 점\n상태 관리를 useReducer로 정리했고, 체크 표시는 낙관적 업데이트로 먼저 반영한 뒤 실패하면 되돌립니다. 드래그 정렬 순서를 저장하는 방식을 조금 바꿨습니다.\n\n다음에는 테스트 코드를 붙이고 싶습니다.",
+    "comments": [
+      {"author": "hyun_dev", "body": "지난번 TodoFlow 글이랑 내용이 거의 같은 것 같아요. 기존 글을 수정하거나 댓글로 바뀐 점만 남겨도 좋을 것 같습니다.", "created_at": "2026-12-10T09:15:00"}
+    ]
+  },
+  {
+    "key": "pintos-threads",
+    "author": "minji_os",
+    "title": "Pintos Project 1: 스레드와 우선순위 스케줄링 회고",
+    "tags": ["Pintos", "C", "OS"],
+    "link_url": "https://github.com/minji-os/pintos-kaist",
+    "thumbnail_url": "https://img.jungle-portfolio.example/pintos-threads.png",
+    "likes": 22,
+    "created_at": "2026-11-10T23:45:00",
+    "body": "정글 운영체제 주차에 Pintos Project 1(Threads)을 구현하고 정리한 글입니다.\n\n1. Alarm Clock\n기본 timer_sleep()은 시간이 될 때까지 반복문을 돌며 CPU를 계속 쓰는 busy waiting 방식입니다. 잠든 스레드를 깨어날 시각 순서로 sleep_list에 넣고 block한 뒤, 타이머 인터럽트마다 깰 시간이 된 스레드만 unblock하도록 바꿨습니다. idle tick이 0에서 수백 단위로 늘어나는 걸 보고 바꾼 효과를 확인할 수 있었습니다.\n\n2. Priority Scheduling\nready_list를 우선순위 순으로 정렬해서 넣고, 더 높은 우선순위 스레드가 들어오면 바로 양보(thread_yield)하도록 했습니다. 세마포어, 락, 조건 변수의 대기 목록도 우선순위 순으로 꺼내야 테스트가 통과합니다.\n\n3. Priority Donation\n가장 오래 걸린 부분입니다. 낮은 우선순위 스레드가 락을 쥐고 있으면 높은 우선순위 스레드가 기다리게 되는 priority inversion을 막기 위해, 기다리는 쪽이 락 주인에게 우선순위를 빌려줍니다. 락이 여러 단계로 이어지는 nested donation과 여러 스레드가 한 스레드에게 빌려주는 multiple donation을 처리하려고 donations 리스트와 wait_on_lock을 두었습니다. 락을 풀 때 빌려준 우선순위를 정확히 돌려받는 부분에서 버그가 많았습니다.\n\n문맥 교환에 대해 느낀 점\n우선순위가 바뀔 때마다 바로 양보하면 반응은 빨라지지만 문맥 교환이 잦아집니다. 문맥 교환은 레지스터 저장·복원뿐 아니라 캐시와 TLB가 식는 비용도 있어서, 스케줄링 정책은 공정성과 오버헤드 사이의 균형이라는 걸 체감했습니다.\n\n결과: 27개 테스트 모두 통과. 디버깅은 printf와 backtrace를 주로 썼습니다.",
+    "comments": [
+      {"author": "jungle_coach", "body": "nested donation에서 깊이 제한을 둔 이유도 같이 적어 주면 읽는 사람이 이해하기 좋겠어요.", "created_at": "2026-11-11T09:30:00"},
+      {"author": "hyun_dev", "body": "저는 락 해제할 때 donations에서 해당 락을 기다리던 스레드만 지우는 부분을 빼먹어서 한참 헤맸어요. 정리 감사합니다.", "created_at": "2026-11-11T12:10:00"},
+      {"author": "ai_seoyeon", "body": "idle tick 비교 수치가 있어서 busy waiting을 왜 없애야 하는지 바로 와닿네요.", "created_at": "2026-11-11T20:05:00"},
+      {"author": "jun_backend", "body": "문맥 교환 비용 이야기 좋아요. 실제로 몇 번 일어났는지 세어 보면 더 설득력 있을 것 같아요.", "created_at": "2026-11-12T08:44:00"}
+    ]
+  },
+  {
+    "key": "pintos-threads-2",
+    "author": "hyun_dev",
+    "title": "Pintos Threads 정리: Alarm Clock부터 Priority Donation까지",
+    "tags": ["Pintos", "C", "운영체제"],
+    "link_url": "https://github.com/hyun-dev/pintos",
+    "thumbnail_url": "https://img.jungle-portfolio.example/pintos-threads-2.png",
+    "likes": 9,
+    "created_at": "2026-11-12T22:00:00",
+    "body": "Pintos Project 1 Threads를 구현한 내용을 정리했습니다.\n\nAlarm Clock: busy waiting으로 동작하던 timer_sleep()을 sleep_list에 스레드를 넣고 block하는 방식으로 바꿨습니다. 타이머 인터럽트에서 깰 시간이 된 스레드를 unblock합니다.\n\nPriority Scheduling: ready_list를 우선순위 순으로 유지하고, 새 스레드의 우선순위가 더 높으면 즉시 양보합니다. 세마포어와 조건 변수의 대기 목록도 우선순위 순으로 정렬했습니다.\n\nPriority Donation: priority inversion을 막기 위해 락을 기다리는 스레드가 락을 가진 스레드에게 우선순위를 빌려줍니다. nested donation, multiple donation을 처리하기 위해 donations 리스트와 wait_on_lock 포인터를 추가했습니다. 락을 해제할 때 해당 락과 관련된 donation만 지우는 부분이 핵심이었습니다.\n\n모든 테스트를 통과했고, 다음 프로젝트인 User Program을 준비 중입니다.",
+    "comments": []
+  },
+  {
+    "key": "pintos-vm",
+    "author": "minji_os",
+    "title": "Pintos Project 3 가상 메모리: SPT와 Lazy Loading",
+    "tags": ["Pintos", "C", "OS"],
+    "link_url": "https://github.com/minji-os/pintos-kaist",
+    "thumbnail_url": "https://img.jungle-portfolio.example/pintos-vm.png",
+    "likes": 14,
+    "created_at": "2026-11-27T23:20:00",
+    "body": "Pintos Project 3(Virtual Memory) 회고입니다.\n\nSupplemental Page Table을 해시 테이블로 만들고, 페이지 폴트가 날 때 그때서야 파일에서 읽어 오는 lazy loading을 구현했습니다. 실행 파일 세그먼트, 익명 페이지, 파일 매핑 페이지를 각각 다른 타입으로 나누고 swap_in/swap_out 동작을 따로 정의했습니다.\n\n스택 성장은 rsp 근처 주소에서 폴트가 나면 새 페이지를 할당하는 방식으로 처리했습니다. 프레임이 모자랄 때는 clock 알고리즘으로 내보낼 페이지를 고르고 스왑 디스크에 씁니다.\n\n가장 어려웠던 점은 fork 때 SPT를 복사하면서 아직 로드되지 않은 페이지의 aux 정보까지 안전하게 복사하는 부분이었습니다.",
+    "comments": [
+      {"author": "hyun_dev", "body": "clock 알고리즘에서 accessed bit 초기화 타이밍은 어떻게 하셨어요?", "created_at": "2026-11-28T10:00:00"}
+    ]
+  },
+  {
+    "key": "malloc-lab",
+    "author": "jun_backend",
+    "title": "malloc lab: 명시적 가용 리스트에서 segregated list까지",
+    "tags": ["C", "메모리", "malloc"],
+    "link_url": "https://github.com/jun-backend/malloc-lab",
+    "thumbnail_url": "https://img.jungle-portfolio.example/malloc-lab.png",
+    "likes": 11,
+    "created_at": "2026-11-05T22:15:00",
+    "body": "CS:APP malloc lab을 세 단계로 개선해 본 기록입니다.\n\n1단계 묵시적 가용 리스트 + first fit: 구현은 쉽지만 블록이 많아지면 처음부터 끝까지 훑어야 해서 처리량 점수가 낮았습니다.\n2단계 명시적 가용 리스트: 가용 블록끼리 이중 연결 리스트로 묶어 할당 시간을 줄였습니다.\n3단계 segregated free list: 크기별로 리스트를 나눠 best fit에 가깝게 고르면서도 빠르게 찾도록 했습니다.\n\n최종 점수는 util 46 + thru 40 = 86점입니다. realloc에서 다음 블록이 비어 있으면 합쳐서 제자리에서 늘리는 최적화가 점수에 크게 도움이 됐습니다.",
+    "comments": [
+      {"author": "devpark", "body": "realloc 제자리 확장 아이디어 좋네요. 저도 적용해 봐야겠어요.", "created_at": "2026-11-06T11:11:00"}
+    ]
+  },
+  {
+    "key": "webproxy",
+    "author": "jun_backend",
+    "title": "Tiny 웹 서버와 동시성 프록시 서버 구현",
+    "tags": ["C", "네트워크", "소켓"],
+    "link_url": "https://github.com/jun-backend/webproxy-lab",
+    "thumbnail_url": "https://img.jungle-portfolio.example/webproxy.png",
+    "likes": 7,
+    "created_at": "2026-11-07T20:30:00",
+    "body": "CS:APP 11장의 Tiny 웹 서버를 직접 구현하고, 그 위에 프록시 서버를 만들었습니다.\n\n- Tiny: 정적 파일과 CGI 동적 콘텐츠를 HTTP/1.0으로 응답합니다.\n- 프록시: 클라이언트 요청을 받아 원 서버로 전달하고 응답을 돌려줍니다. 요청마다 스레드를 만들어 동시에 처리하고, 자주 요청되는 객체는 LRU 캐시에 저장합니다.\n- 캐시는 readers-writers 문제를 고려해 읽기는 여러 스레드가 동시에, 쓰기는 하나만 하도록 락을 걸었습니다.\n\n소켓 함수 하나하나가 실제로 어떤 시스템 콜로 이어지는지 따라가 보니 네트워크 계층이 훨씬 구체적으로 이해됐습니다.",
+    "comments": []
+  },
+  {
+    "key": "rbtree",
+    "author": "hyun_dev",
+    "title": "레드블랙트리 C 구현과 회전 시각화",
+    "tags": ["C", "자료구조"],
+    "link_url": "https://github.com/hyun-dev/rbtree-lab",
+    "thumbnail_url": "https://img.jungle-portfolio.example/rbtree.png",
+    "likes": 4,
+    "created_at": "2026-11-03T19:00:00",
+    "body": "정글 첫 C 과제였던 레드블랙트리를 구현했습니다. 삽입과 삭제 후 색 규칙이 깨지는 경우를 케이스별로 나눠 회전과 색 바꾸기로 복구합니다.\n\n삭제의 double black 케이스가 특히 헷갈려서, 트리 상태를 터미널에 그려 주는 출력 함수를 따로 만들어 단계마다 확인했습니다. sentinel nil 노드를 써서 NULL 검사를 줄인 점이 코드를 단순하게 만드는 데 도움이 됐습니다.",
+    "comments": []
+  },
+  {
+    "key": "rag-lecture-bot",
+    "author": "ai_seoyeon",
+    "title": "강의 자료로 답하는 RAG Q&A 챗봇",
+    "tags": ["RAG", "Python", "OpenAI", "FastAPI"],
+    "link_url": "https://github.com/ai-seoyeon/lecture-rag-bot",
+    "thumbnail_url": "https://img.jungle-portfolio.example/rag-lecture-bot.png",
+    "likes": 27,
+    "created_at": "2026-11-20T22:40:00",
+    "body": "정글 강의 자료(PDF, 슬라이드 노트)를 넣어 두면 질문에 출처와 함께 답해 주는 RAG 챗봇입니다.\n\n구성\n1. 문서 수집: PDF에서 텍스트를 뽑고 페이지 번호를 메타데이터로 남깁니다.\n2. 청킹: 처음에는 1,500자 단위로 잘랐더니 한 청크에 여러 주제가 섞여 검색 정확도가 떨어졌습니다. 500자 + overlap 50자로 줄이니 질문과 관련된 문단이 더 잘 걸렸습니다.\n3. 임베딩과 검색: 청크마다 임베딩을 만들어 저장하고, 질문 임베딩과 코사인 유사도를 계산해 top-k 4개를 가져옵니다.\n4. 답변 생성: 검색된 청크를 context로 넣고, context에 없는 내용은 모른다고 답하라고 프롬프트에 적었습니다.\n\n배운 점\n- 검색이 틀리면 LLM이 아무리 좋아도 답이 틀립니다. 답변 품질 문제의 대부분이 사실 검색 문제였습니다.\n- 최고 유사도가 기준보다 낮으면 근거가 부족하다고 답하게 했더니, 엉뚱한 답(환각)이 눈에 띄게 줄었습니다.\n- 답변 아래에 참고한 문서와 페이지를 보여 주니 사용자가 답을 검증할 수 있어서 신뢰가 올라갔습니다.\n\n한계\n표와 수식이 많은 슬라이드는 텍스트 추출이 깨져서 검색이 잘 안 됩니다. 다음에는 표를 따로 처리해 보고 싶습니다.",
+    "comments": [
+      {"author": "jungle_coach", "body": "근거 부족 기준값을 어떻게 정했는지(실험 결과)가 있으면 발표 때 아주 좋을 것 같아요.", "created_at": "2026-11-21T09:05:00"},
+      {"author": "minji_os", "body": "청크 크기를 줄였을 때 오히려 답이 짧아지거나 맥락이 끊기는 문제는 없었나요?", "created_at": "2026-11-21T11:30:00"},
+      {"author": "ai_seoyeon", "body": "있었어요! 그래서 overlap을 둔 거고, 같은 문서에서 나온 청크는 이어 붙여서 context에 넣었어요.", "created_at": "2026-11-21T13:00:00"},
+      {"author": "jun_backend", "body": "임베딩은 문서를 바꿀 때마다 다시 만드나요? 비용이 궁금합니다.", "created_at": "2026-11-22T10:20:00"}
+    ]
+  },
+  {
+    "key": "rag-lecture-bot-2",
+    "author": "ai_seoyeon",
+    "title": "RAG 강의 Q&A 챗봇 개선: 청크 크기 실험",
+    "tags": ["RAG", "Python", "OpenAI"],
+    "link_url": "https://github.com/ai-seoyeon/lecture-rag-bot",
+    "thumbnail_url": "https://img.jungle-portfolio.example/rag-lecture-bot-2.png",
+    "likes": 5,
+    "created_at": "2026-12-10T23:00:00",
+    "body": "강의 자료로 답하는 RAG Q&A 챗봇을 개선했습니다. PDF 강의 자료를 청크로 나누고 임베딩을 만들어, 질문 임베딩과 코사인 유사도로 top-k 청크를 찾아 출처와 함께 답합니다.\n\n청크 크기 실험\n- 1,500자: 여러 주제가 섞여 검색 정확도가 낮음\n- 500자 + overlap 50자: 가장 좋았음\n- 200자: 문장이 끊겨 답이 짧아짐\n\n최고 유사도가 기준보다 낮으면 근거가 부족하다고 답하도록 해서 환각을 줄였습니다. 참고한 문서와 페이지를 답변 아래에 보여 줍니다.",
+    "comments": []
+  },
+  {
+    "key": "rag-paper-search",
+    "author": "data_hana",
+    "title": "논문 PDF 의미 검색기: 임베딩 + FAISS",
+    "tags": ["RAG", "Embedding", "Python", "FAISS"],
+    "link_url": "https://github.com/data-hana/paper-search",
+    "thumbnail_url": "https://img.jungle-portfolio.example/rag-paper-search.png",
+    "likes": 13,
+    "created_at": "2026-12-01T21:50:00",
+    "body": "키워드가 정확히 일치하지 않아도 뜻이 비슷한 논문 문단을 찾아 주는 검색기입니다. arXiv 논문 200편의 초록과 본문을 문단 단위로 나눠 임베딩을 만들고 FAISS 인덱스에 넣었습니다.\n\n'적은 데이터로 학습하는 방법'처럼 질문하면 few-shot, data augmentation 관련 문단이 함께 나옵니다. BM25 키워드 검색과 섞는 하이브리드 검색도 실험했는데, 고유명사가 들어간 질문에서는 키워드 검색이 더 정확했습니다.\n\n검색 결과 문단을 요약해 주는 기능까지 붙이면 RAG가 되는데, 다음 단계로 준비 중입니다.",
+    "comments": [
+      {"author": "ai_seoyeon", "body": "하이브리드 검색 가중치는 어떻게 정하셨어요? 저도 비슷한 고민 중이에요.", "created_at": "2026-12-02T10:00:00"}
+    ]
+  },
+  {
+    "key": "rag-team-wiki",
+    "author": "node_sora",
+    "title": "팀 문서로 답하는 사내 위키 봇",
+    "tags": ["RAG", "LLM", "Node.js", "Slack"],
+    "link_url": "https://github.com/node-sora/wiki-bot",
+    "thumbnail_url": "https://img.jungle-portfolio.example/rag-team-wiki.png",
+    "likes": 8,
+    "created_at": "2026-12-11T20:10:00",
+    "body": "팀 노션 문서와 회의록을 모아 두고, 슬랙에서 질문하면 관련 문서를 찾아 답해 주는 봇입니다. 문서를 제목 단위로 나눈 뒤 길면 다시 쪼개서 임베딩을 만들고, 질문과 가까운 문서 3개를 context로 넣어 답을 생성합니다.\n\n답변 끝에는 참고한 문서 링크를 붙여서 사람이 원문을 확인할 수 있게 했습니다. 오래된 회의록이 최신 결정보다 먼저 검색되는 문제가 있어서, 작성일이 최근일수록 점수를 조금 더 주도록 바꿨습니다.",
+    "comments": []
+  },
+  {
+    "key": "llm-trip-agent",
+    "author": "data_hana",
+    "title": "여행 일정 짜 주는 LLM 에이전트",
+    "tags": ["LLM", "Agent", "Python"],
+    "link_url": "https://github.com/data-hana/trip-agent",
+    "thumbnail_url": "https://img.jungle-portfolio.example/llm-trip-agent.png",
+    "likes": 10,
+    "created_at": "2026-12-12T22:20:00",
+    "body": "'부산 2박 3일, 비 오면 실내 위주로' 같은 요청을 받으면 날씨 조회, 장소 검색, 이동 시간 계산 도구를 골라 쓰면서 일정을 만들어 주는 에이전트입니다.\n\nLLM이 다음에 부를 도구와 인자를 JSON으로 정하면, 코드가 도구를 실행하고 결과를 다시 LLM에게 돌려주는 루프를 직접 구현했습니다. 같은 도구를 같은 인자로 계속 부르는 무한 반복이 생겨서, 최대 반복 횟수와 중복 호출 차단을 넣었습니다. 도구가 실패하면 실패 이유를 최종 답변에 적어 주도록 했습니다.",
+    "comments": [
+      {"author": "jungle_coach", "body": "중복 호출 차단 기준(도구 이름 + 인자)을 명확히 정한 게 좋아요.", "created_at": "2026-12-13T09:40:00"}
+    ]
+  },
+  {
+    "key": "portfolio-next",
+    "author": "front_yuna",
+    "title": "Next.js로 만든 개인 포트폴리오 사이트",
+    "tags": ["React", "Next.js", "TailwindCSS"],
+    "link_url": "https://yuna-portfolio.example.com",
+    "thumbnail_url": "https://img.jungle-portfolio.example/portfolio-next.png",
+    "likes": 19,
+    "created_at": "2026-11-14T21:00:00",
+    "body": "취업 준비용 개인 포트폴리오 사이트입니다. 프로젝트 카드, 기술 스택, 블로그 글 목록을 한 페이지에 보여 줍니다.\n\nNext.js App Router로 페이지를 만들고, 블로그 글은 마크다운 파일을 빌드할 때 HTML로 바꾸는 정적 생성(SSG)을 썼습니다. 다크 모드는 TailwindCSS의 class 전략과 localStorage로 구현했습니다. Lighthouse 성능 점수를 98점까지 올리려고 이미지 최적화와 폰트 서브셋을 적용했습니다.",
+    "comments": [
+      {"author": "devpark", "body": "프로젝트 카드 hover 애니메이션 깔끔해요! 모바일에서도 잘 보이네요.", "created_at": "2026-11-15T10:10:00"},
+      {"author": "jungle_coach", "body": "프로젝트마다 '내가 맡은 부분'을 한 줄로 적어 두면 채용 담당자가 읽기 좋아요.", "created_at": "2026-11-15T14:30:00"}
+    ]
+  },
+  {
+    "key": "portfolio-gatsby",
+    "author": "mobile_jiho",
+    "title": "React 개발 블로그 겸 포트폴리오 (Gatsby)",
+    "tags": ["React", "Gatsby", "Markdown"],
+    "link_url": "https://jiho-dev.example.com",
+    "thumbnail_url": "https://img.jungle-portfolio.example/portfolio-gatsby.png",
+    "likes": 3,
+    "created_at": "2026-11-18T20:40:00",
+    "body": "정글에서 배운 내용을 정리하는 개발 블로그이자 포트폴리오입니다. Gatsby로 마크다운 글을 정적 페이지로 만들고, 태그별 글 목록과 검색 기능을 넣었습니다.\n\n프로젝트 소개 페이지에는 각 프로젝트의 기술 스택과 회고 글 링크를 모았습니다. GitHub Actions로 글을 푸시하면 자동으로 빌드와 배포가 되게 했습니다.",
+    "comments": []
+  },
+  {
+    "key": "runlog-rn",
+    "author": "mobile_jiho",
+    "title": "RunLog: React Native 러닝 기록 앱",
+    "tags": ["React Native", "TypeScript", "Firebase"],
+    "link_url": "https://github.com/mobile-jiho/runlog",
+    "thumbnail_url": "https://img.jungle-portfolio.example/runlog-rn.png",
+    "likes": 12,
+    "created_at": "2026-11-21T22:05:00",
+    "body": "달린 경로를 GPS로 기록하고, 거리·페이스·주간 기록을 그래프로 보여 주는 러닝 앱입니다. React Native(Expo)와 TypeScript로 만들고, 기록은 Firebase Firestore에 저장합니다.\n\n백그라운드에서 위치를 받을 때 배터리 소모가 커서, 속도에 따라 위치 수집 간격을 바꾸도록 했습니다. GPS 튀는 값은 이동 거리가 비정상적으로 큰 점을 버리는 간단한 필터로 걸렀습니다.",
+    "comments": [
+      {"author": "front_yuna", "body": "iOS에서도 백그라운드 위치가 잘 동작하나요?", "created_at": "2026-11-22T12:00:00"}
+    ]
+  },
+  {
+    "key": "kanban-socket",
+    "author": "front_yuna",
+    "title": "실시간 협업 칸반 보드 (React + Socket.IO)",
+    "tags": ["React", "Socket.IO", "Node.js"],
+    "link_url": "https://github.com/front-yuna/live-kanban",
+    "thumbnail_url": "https://img.jungle-portfolio.example/kanban-socket.png",
+    "likes": 17,
+    "created_at": "2026-11-25T21:30:00",
+    "body": "여러 사람이 같은 보드를 열어 두고 카드를 옮기면 모두의 화면에 바로 반영되는 칸반 보드입니다. React로 화면을 만들고, Node.js + Socket.IO 서버가 보드별 방(room)으로 변경 사항을 뿌립니다.\n\n두 사람이 동시에 같은 카드를 옮기면 순서가 꼬이는 문제가 있어서, 서버가 변경마다 버전 번호를 붙이고 오래된 버전의 변경은 거절하도록 했습니다. 연결이 끊겼다 다시 붙으면 마지막 버전 이후 변경만 받아 오게 했습니다.",
+    "comments": [
+      {"author": "jun_backend", "body": "버전 번호로 충돌을 거절하는 방식 좋네요. 거절당한 사용자에게는 어떻게 보여 주나요?", "created_at": "2026-11-26T09:20:00"},
+      {"author": "front_yuna", "body": "카드가 원래 자리로 돌아가면서 '다른 사람이 먼저 옮겼어요' 토스트를 띄워요.", "created_at": "2026-11-26T10:05:00"},
+      {"author": "node_sora", "body": "서버를 여러 대로 늘리면 Socket.IO adapter가 필요할 것 같은데 계획 있으세요?", "created_at": "2026-11-27T19:00:00"}
+    ]
+  },
+  {
+    "key": "weather-dashboard",
+    "author": "data_hana",
+    "title": "날씨·미세먼지 대시보드",
+    "tags": ["React", "Chart.js", "공공데이터"],
+    "link_url": "https://github.com/data-hana/air-dashboard",
+    "thumbnail_url": "https://img.jungle-portfolio.example/weather-dashboard.png",
+    "likes": 2,
+    "created_at": "2026-11-06T19:30:00",
+    "body": "공공데이터 API로 지역별 날씨와 미세먼지 농도를 받아 차트로 보여 주는 대시보드입니다. React와 Chart.js를 썼고, API 호출 횟수 제한 때문에 같은 지역 요청은 10분 동안 캐시합니다. 농도 단계별로 색을 달리하고, 색만으로 구분하지 않도록 '좋음/나쁨' 글자도 같이 표시했습니다.",
+    "comments": []
+  },
+  {
+    "key": "typing-race",
+    "author": "game_taeho",
+    "title": "TypingRace: 친구와 겨루는 타자 연습 게임",
+    "tags": ["React", "Canvas", "게임"],
+    "link_url": "https://typingrace.example.com",
+    "thumbnail_url": "https://img.jungle-portfolio.example/typing-race.png",
+    "likes": 5,
+    "created_at": "2026-12-03T22:45:00",
+    "body": "같은 문장을 누가 더 빨리 정확하게 치는지 겨루는 타자 게임입니다. React로 화면을 만들고 진행 상황은 Canvas로 자동차가 달리는 애니메이션으로 보여 줍니다.\n\n한글은 자모가 조합되는 중간 상태가 있어서 글자 단위 정확도를 계산하기 까다로웠습니다. compositionend 이벤트 이후에만 비교하도록 바꿔서 해결했습니다.",
+    "comments": []
+  },
+  {
+    "key": "spring-shop",
+    "author": "jun_backend",
+    "title": "Spring Boot 쇼핑몰 백엔드: 주문·재고 동시성 처리",
+    "tags": ["Spring", "Java", "MySQL", "백엔드"],
+    "link_url": "https://github.com/jun-backend/spring-shop",
+    "thumbnail_url": "https://img.jungle-portfolio.example/spring-shop.png",
+    "likes": 24,
+    "created_at": "2026-11-16T22:50:00",
+    "body": "상품 조회, 장바구니, 주문, 결제(모의)까지 있는 쇼핑몰 백엔드입니다. Spring Boot 3, JPA, MySQL로 만들었고 API 문서는 Swagger로 정리했습니다.\n\n핵심 문제: 재고 동시성\n한정 수량 상품에 주문이 몰리면 재고가 음수가 되는 문제가 있었습니다. 같은 상품에 100명이 동시에 주문하는 테스트를 만들고 세 가지 방법을 비교했습니다.\n1. synchronized: 서버가 한 대일 때만 막을 수 있음\n2. 비관적 락(SELECT ... FOR UPDATE): 정확하지만 대기 시간이 길어짐\n3. 낙관적 락(@Version): 충돌이 적을 때 빠르지만, 충돌이 많으면 재시도가 몰림\n\n인기 상품은 비관적 락, 일반 상품은 낙관적 락으로 나눠 적용했습니다. 테스트로 문제를 재현한 뒤 고치니 '고쳤다'는 걸 숫자로 보여 줄 수 있어서 좋았습니다.\n\n그 밖에 주문 상태를 enum과 상태 전이 메서드로 관리해서, 결제 전 주문을 배송 중으로 바꾸는 식의 잘못된 변경을 막았습니다.",
+    "comments": [
+      {"author": "jungle_coach", "body": "동시성 테스트 결과를 표로 정리한 게 아주 좋습니다. 락 방식별 처리 시간도 같이 넣어 보세요.", "created_at": "2026-11-17T09:00:00"},
+      {"author": "spring_dahye", "body": "저는 예매 서버에서 Redis 분산 락을 썼는데, DB 락이랑 비교해 보면 재밌을 것 같아요.", "created_at": "2026-11-17T21:15:00"},
+      {"author": "devpark", "body": "주문 상태 전이를 메서드로 막은 부분 배워 갑니다.", "created_at": "2026-11-18T08:30:00"}
+    ]
+  },
+  {
+    "key": "spring-ticketing",
+    "author": "spring_dahye",
+    "title": "공연 좌석 예매 서버: Redis 분산 락으로 중복 예매 막기",
+    "tags": ["Spring", "Redis", "Java", "백엔드"],
+    "link_url": "https://github.com/spring-dahye/ticketing",
+    "thumbnail_url": "https://img.jungle-portfolio.example/spring-ticketing.png",
+    "likes": 15,
+    "created_at": "2026-11-28T22:10:00",
+    "body": "인기 공연 오픈 시간에 같은 좌석을 두 사람이 동시에 예매하는 문제를 막는 예매 서버입니다. Spring Boot와 MySQL로 만들고, 좌석 선택 단계에서 Redis 분산 락(Redisson)을 걸었습니다.\n\n서버를 여러 대 띄워도 같은 좌석에는 한 요청만 들어가도록 했고, 결제를 5분 안에 끝내지 않으면 좌석 점유가 풀리도록 TTL을 두었습니다. 대기열은 Redis sorted set으로 순번을 매겨 한 번에 들어오는 인원을 조절합니다. nGrinder로 동시 사용자 1,000명 부하 테스트를 했습니다.",
+    "comments": [
+      {"author": "jun_backend", "body": "락 획득에 실패한 요청은 바로 실패시키나요, 잠깐 기다리게 하나요?", "created_at": "2026-11-29T10:30:00"}
+    ]
+  },
+  {
+    "key": "nest-community",
+    "author": "node_sora",
+    "title": "NestJS 커뮤니티 API와 JWT 인증",
+    "tags": ["NestJS", "TypeScript", "PostgreSQL", "백엔드"],
+    "link_url": "https://github.com/node-sora/nest-community",
+    "thumbnail_url": "https://img.jungle-portfolio.example/nest-community.png",
+    "likes": 6,
+    "created_at": "2026-11-11T21:20:00",
+    "body": "게시글, 댓글, 좋아요가 있는 커뮤니티 백엔드 API입니다. NestJS와 TypeORM, PostgreSQL을 썼습니다.\n\n로그인은 access token(15분) + refresh token(2주) 구조로 만들고, refresh token은 DB에 해시로 저장해 로그아웃하면 바로 무효가 되게 했습니다. 좋아요 수는 매번 COUNT 하지 않고 게시글 테이블에 숫자로 두되, 증가는 UPDATE 한 문장으로 처리해 동시에 눌러도 값이 사라지지 않게 했습니다.",
+    "comments": []
+  },
+  {
+    "key": "fastapi-shortener",
+    "author": "spring_dahye",
+    "title": "FastAPI URL 단축 서비스와 부하 테스트",
+    "tags": ["FastAPI", "Python", "Redis", "백엔드"],
+    "link_url": "https://github.com/spring-dahye/short-url",
+    "thumbnail_url": "https://img.jungle-portfolio.example/fastapi-shortener.png",
+    "likes": 9,
+    "created_at": "2026-12-05T21:40:00",
+    "body": "긴 URL을 짧은 코드로 바꿔 주는 서비스입니다. FastAPI로 API를 만들고, 원래 주소 조회는 Redis에 먼저 물어보고 없을 때만 DB를 조회합니다.\n\n짧은 코드는 DB id를 Base62로 바꿔서 만들어 충돌이 없습니다. Locust로 초당 요청 수를 늘려 가며 테스트했더니, 캐시를 붙이기 전보다 응답 시간 p95가 크게 줄었습니다. 악성 링크를 막기 위해 http/https만 허용하고 내부 주소는 차단했습니다.",
+    "comments": []
+  },
+  {
+    "key": "django-attendance",
+    "author": "game_taeho",
+    "title": "스터디 출석 관리 서비스 (Django)",
+    "tags": ["Django", "Python", "백엔드"],
+    "link_url": "https://github.com/game-taeho/study-check",
+    "thumbnail_url": "https://img.jungle-portfolio.example/django-attendance.png",
+    "likes": 1,
+    "created_at": "2026-11-09T20:00:00",
+    "body": "정글 알고리즘 스터디 출석과 문제 풀이 인증을 관리하는 서비스입니다. Django로 만들고, 매일 밤 백준 풀이 기록을 확인해 출석을 자동으로 체크합니다. Django admin을 그대로 활용해서 관리 화면을 빠르게 만들 수 있었습니다.",
+    "comments": []
+  },
+  {
+    "key": "node-chat",
+    "author": "node_sora",
+    "title": "WebSocket 1:1 채팅 서버",
+    "tags": ["Node.js", "WebSocket", "백엔드"],
+    "link_url": "https://github.com/node-sora/ws-chat",
+    "thumbnail_url": "https://img.jungle-portfolio.example/node-chat.png",
+    "likes": 8,
+    "created_at": "2026-11-19T22:30:00",
+    "body": "Node.js ws 라이브러리로 만든 1:1 채팅 서버입니다. 메시지는 MongoDB에 저장하고, 상대가 접속해 있지 않으면 다음 접속 때 안 읽은 메시지를 모아 보냅니다.\n\n연결이 조용히 끊긴 경우를 알아내려고 30초마다 ping/pong을 보내고, 응답이 없으면 연결을 정리합니다. 읽음 표시는 마지막으로 읽은 메시지 id만 저장하는 방식으로 단순하게 만들었습니다.",
+    "comments": [
+      {"author": "go_minseok", "body": "저도 채팅 서버 만들었는데 메시지 순서 보장은 어떻게 하셨어요?", "created_at": "2026-11-20T11:00:00"}
+    ]
+  },
+  {
+    "key": "go-chat",
+    "author": "go_minseok",
+    "title": "Go로 만든 그룹 채팅 서버와 메시지 큐",
+    "tags": ["Go", "WebSocket", "Kafka", "백엔드"],
+    "link_url": "https://github.com/go-minseok/group-chat",
+    "thumbnail_url": "https://img.jungle-portfolio.example/go-chat.png",
+    "likes": 11,
+    "created_at": "2026-12-08T21:55:00",
+    "body": "여러 명이 들어오는 그룹 채팅방 서버입니다. Go의 goroutine으로 연결마다 읽기·쓰기를 나눠 처리하고, 채팅방별 메시지는 Kafka 토픽 파티션으로 보내 순서를 보장했습니다.\n\n서버를 여러 대 띄워도 같은 방의 메시지가 모두에게 가도록, 각 서버가 Kafka에서 메시지를 받아 자기에게 붙은 사용자에게 전달합니다. 1:1 채팅을 만들던 친구와 구조를 비교해 보면서 메시지 큐가 왜 필요한지 이해했습니다.",
+    "comments": []
+  },
+  {
+    "key": "docker-deploy",
+    "author": "devpark",
+    "title": "GitHub Actions + Docker로 배포 자동화",
+    "tags": ["Docker", "AWS", "CI/CD", "백엔드"],
+    "link_url": "https://github.com/devpark/deploy-pipeline",
+    "thumbnail_url": "https://img.jungle-portfolio.example/docker-deploy.png",
+    "likes": 13,
+    "created_at": "2026-12-02T22:00:00",
+    "body": "main 브랜치에 합치면 테스트 → Docker 이미지 빌드 → ECR 업로드 → EC2 배포까지 자동으로 되는 파이프라인을 만들었습니다.\n\n배포 중에 서버가 잠깐 멈추는 문제가 있어서, 새 컨테이너가 health check를 통과한 뒤에 Nginx가 트래픽을 넘기는 방식(블루-그린)으로 바꿨습니다. 비밀 값은 GitHub Secrets와 AWS Parameter Store에만 두고 이미지에는 넣지 않았습니다.",
+    "comments": [
+      {"author": "jun_backend", "body": "블루-그린 전환할 때 DB 마이그레이션은 어떻게 처리하셨나요?", "created_at": "2026-12-03T09:50:00"}
+    ]
+  },
+  {
+    "key": "flask-board",
+    "author": "game_taeho",
+    "title": "Flask 익명 게시판과 MongoDB (입학시험 회고)",
+    "tags": ["Flask", "MongoDB", "Python", "백엔드"],
+    "link_url": "https://github.com/game-taeho/jungle-entry-board",
+    "thumbnail_url": "https://img.jungle-portfolio.example/flask-board.png",
+    "likes": 4,
+    "created_at": "2026-11-02T20:20:00",
+    "body": "정글 입학시험 때 만든 익명 게시판을 다시 정리했습니다. Flask와 Jinja2 템플릿으로 화면을 만들고, MongoDB에 글과 댓글을 저장합니다.\n\n당시에는 시간이 부족해 비밀번호를 평문으로 저장했는데, 이번에 bcrypt 해시로 바꾸고 글 수정·삭제 때 비밀번호를 확인하도록 고쳤습니다. 입력값을 그대로 HTML에 넣던 부분도 이스케이프해서 스크립트가 실행되지 않게 했습니다.",
+    "comments": []
+  },
+  {
+    "key": "jungle-runner",
+    "author": "game_taeho",
+    "title": "Jungle Runner: Unity 2D 플랫포머 게임",
+    "tags": ["Unity", "C#", "게임"],
+    "link_url": "https://jungle-runner.example.com",
+    "thumbnail_url": "https://img.jungle-portfolio.example/jungle-runner.png",
+    "likes": 20,
+    "created_at": "2026-11-24T23:10:00",
+    "body": "정글을 달리며 장애물을 피하고 코인을 모으는 2D 플랫포머 게임입니다. Unity와 C#으로 만들었고, WebGL로 빌드해서 브라우저에서 바로 할 수 있습니다.\n\n점프 감을 좋게 만들려고 코요테 타임(발판에서 떨어진 직후 잠깐 점프 허용)과 점프 입력 버퍼를 넣었습니다. 장애물은 오브젝트 풀로 재사용해서 프레임 드랍을 줄였습니다.",
+    "comments": [
+      {"author": "front_yuna", "body": "코요테 타임 넣으니까 조작감이 확실히 좋아요!", "created_at": "2026-11-25T12:20:00"},
+      {"author": "mobile_jiho", "body": "모바일 브라우저에서는 터치 버튼이 조금 작게 느껴졌어요.", "created_at": "2026-11-25T22:00:00"}
+    ]
+  },
+  {
+    "key": "flutter-diet",
+    "author": "mobile_jiho",
+    "title": "Flutter 식단 기록 앱",
+    "tags": ["Flutter", "Dart", "모바일"],
+    "link_url": "https://github.com/mobile-jiho/diet-log",
+    "thumbnail_url": "https://img.jungle-portfolio.example/flutter-diet.png",
+    "likes": 3,
+    "created_at": "2026-12-04T21:15:00",
+    "body": "끼니마다 먹은 음식을 기록하고 하루 칼로리와 영양소 비율을 보여 주는 앱입니다. Flutter로 Android와 iOS를 한 코드로 만들었고, 기록은 기기 안의 SQLite에 저장해 오프라인에서도 동작합니다. 상태 관리는 Riverpod을 썼습니다.",
+    "comments": []
+  },
+  {
+    "key": "study-timer-ext",
+    "author": "front_yuna",
+    "title": "공부 시간 측정 크롬 확장 프로그램",
+    "tags": ["JavaScript", "Chrome Extension"],
+    "link_url": "https://github.com/front-yuna/focus-timer",
+    "thumbnail_url": "https://img.jungle-portfolio.example/study-timer-ext.png",
+    "likes": 7,
+    "created_at": "2026-12-13T20:30:00",
+    "body": "공부하는 사이트(강의, 문서)와 딴짓 사이트를 나눠 두면, 브라우저에서 각각 얼마나 시간을 썼는지 하루 단위로 보여 주는 크롬 확장 프로그램입니다. Manifest V3의 service worker가 탭 전환을 기록하고, 팝업에서 오늘 기록을 막대그래프로 보여 줍니다. 기록은 chrome.storage에만 저장하고 밖으로 보내지 않습니다.",
+    "comments": []
+  },
+  {
+    "key": "algo-visualizer",
+    "author": "hyun_dev",
+    "title": "정렬·그래프 알고리즘 시각화 웹",
+    "tags": ["JavaScript", "알고리즘", "Canvas"],
+    "link_url": "https://algo-viz.example.com",
+    "thumbnail_url": "https://img.jungle-portfolio.example/algo-visualizer.png",
+    "likes": 16,
+    "created_at": "2026-11-13T21:40:00",
+    "body": "정렬(버블, 퀵, 병합, 힙)과 그래프 탐색(BFS, DFS, 다익스트라)이 한 단계씩 어떻게 진행되는지 보여 주는 웹입니다. 알고리즘을 실행하면서 '비교', '교환' 같은 단계를 배열에 기록해 두고, 재생 버튼을 누르면 그 기록을 Canvas에 그립니다. 그래서 속도 조절과 되감기가 쉽습니다. 정글 알고리즘 주차 복습용으로 만들었습니다.",
+    "comments": [
+      {"author": "minji_os", "body": "다익스트라에서 우선순위 큐 상태도 같이 보이면 더 좋을 것 같아요.", "created_at": "2026-11-14T10:40:00"}
+    ]
+  },
+  {
+    "key": "cpu-scheduler-sim",
+    "author": "minji_os",
+    "title": "CPU 스케줄링 시뮬레이터 (FCFS·RR·MLFQ)",
+    "tags": ["OS", "Python", "시각화"],
+    "link_url": "https://github.com/minji-os/sched-sim",
+    "thumbnail_url": "https://img.jungle-portfolio.example/cpu-scheduler-sim.png",
+    "likes": 2,
+    "created_at": "2026-12-14T15:30:00",
+    "body": "프로세스 도착 시간과 실행 시간을 넣으면 FCFS, SJF, Round Robin, MLFQ 스케줄링 결과를 간트 차트로 보여 주는 시뮬레이터입니다.\n\nRound Robin에서 time quantum을 줄이면 응답 시간은 좋아지지만 문맥 교환 횟수가 늘어납니다. 문맥 교환 한 번에 드는 비용을 입력값으로 두어, quantum이 너무 작으면 전체 처리 시간이 오히려 나빠지는 걸 그래프로 확인할 수 있게 했습니다. 프로세스와 스레드의 문맥 교환 비용 차이(주소 공간 전환, TLB flush 여부)도 README에 정리했습니다.",
+    "comments": []
+  }
+]

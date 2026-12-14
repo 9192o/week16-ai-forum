@@ -1,0 +1,16 @@
+# 비밀 값: API 키가 들어 있다
+.env
+
+# 가상환경, 캐시
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# SQLite DB 파일 (seed 스크립트로 언제든 다시 만들 수 있다)
+instance/
+*.db
+
+# 로컬 전용 (팀 레포에 올리지 않음)
+.claude/
+week16_handoff/

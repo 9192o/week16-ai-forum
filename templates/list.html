@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="list-body">
+  {# popularBanner — 좋아요 순 상위 2~4개. 영역 제목·순위 배지는 일부러 넣지 않음(결정사항 1장) #}
+  {# 전환 D안: 슬라이드를 모두 같은 칸에 겹쳐 두고 투명도로 바꾼다(페이드).
+     활성 점이 5초 동안 차오르는 진행 바가 되고, 다 차면 다음 슬라이드로 넘어간다. #}
+  <section class="banner" id="banner" aria-roledescription="carousel" aria-label="인기 포트폴리오" hidden>
+    <div class="banner__slides" id="banner-slides"></div>
+    <div class="banner__controls">
+      <div class="banner__dots" id="banner-dots"></div>
+      <div class="banner__arrows">
+        <p class="banner__count" id="banner-count" aria-live="off"></p>
+        <button class="banner__arrow" type="button" id="banner-prev" aria-label="이전 포트폴리오">
+          <img src="{{ url_for('static', filename='img/banner-prev.svg') }}" width="40" height="40" alt="">
+        </button>
+        <button class="banner__arrow" type="button" id="banner-next" aria-label="다음 포트폴리오">
+          <img src="{{ url_for('static', filename='img/banner-next.svg') }}" width="40" height="40" alt="">
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="portfolio">
+    <h1 class="section-title">포트폴리오</h1>
+    <div class="card-grid" id="grid"></div>
+    <p class="state-msg" id="grid-msg" hidden></p>
+  </section>
+
+  <nav class="pager" id="pager" aria-label="페이지"></nav>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/list.js') }}"></script>
+{% endblock %}
