@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import type { PostDetail as PostDetailData } from "../types/post";
+import { CommentSection } from "./CommentSection";
 import { PostForm } from "./PostForm";
 
 interface PostDetailProps {
@@ -18,6 +19,7 @@ export function PostDetail({ postId, onBack, onUpdated, onDeleted }: PostDetailP
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [savingComment, setSavingComment] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -105,7 +107,7 @@ export function PostDetail({ postId, onBack, onUpdated, onDeleted }: PostDetailP
 
     return (
         <section>
-            <button type="button" onClick={onBack} disabled={deleting}>
+            <button type="button" onClick={onBack} disabled={deleting || savingComment}>
                 목록으로
             </button>
 
@@ -135,7 +137,7 @@ export function PostDetail({ postId, onBack, onUpdated, onDeleted }: PostDetailP
 
                     {confirmingDelete ? (
                         <form onSubmit={handleDelete}>
-                            <fieldset disabled={deleting}>
+                            <fieldset disabled={deleting || savingComment}>
                                 <legend>게시글을 삭제할까요? 댓글도 함께 삭제됩니다.</legend>
                                 <label>비밀번호 <input name="password" type="password" required /></label>
                                 <button type="submit">{deleting ? "삭제 중…" : "삭제 확인"}</button>
@@ -148,31 +150,21 @@ export function PostDetail({ postId, onBack, onUpdated, onDeleted }: PostDetailP
                         </form>
                     ) : (
                         <div>
-                            <button type="button" onClick={() => setEditing(true)}>수정</button>
-                            <button type="button" onClick={() => setConfirmingDelete(true)}>삭제</button>
+                            <button type="button" disabled={savingComment} onClick={() => setEditing(true)}>수정</button>
+                            <button type="button" disabled={savingComment} onClick={() => setConfirmingDelete(true)}>삭제</button>
                         </div>
                     )}
 
                     <hr />
-                    <h3>댓글 ({post.comments.length})</h3>
-                    {post.comments.length === 0 ? (
-                        <p>아직 댓글이 없습니다.</p>
-                    ) : (
-                        <ul>
-                            {post.comments.map((comment) => (
-                                <li key={comment.id}>
-                                    <div>
-                                        <strong>{comment.author}</strong>
-                                        {" · "}
-                                        <time dateTime={comment.created_at}>
-                                            {new Date(comment.created_at).toLocaleString("ko-KR")}
-                                        </time>
-                                    </div>
-                                    <p style={{ whiteSpace: "pre-wrap" }}>{comment.content}</p>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
+                    <CommentSection
+                        postId={postId}
+                        comments={post.comments}
+                        submitting={savingComment || deleting}
+                        onSubmittingChange={setSavingComment}
+                        onChange={(update) => {
+                            setPost((current) => current && { ...current, comments: update(current.comments) });
+                        }}
+                    />
                 </article>
             )}
         </section>
