@@ -6,10 +6,10 @@
     {# GET 폼: 검색 조건이 주소(?q=React&tags=Flask)에 남아서 뒤로 가기·새로 고침·링크 공유가 된다 #}
     <form class="search-bar" id="search-form" action="{{ url_for('page_search') }}" method="get" role="search">
       <label class="sr-only" for="q">검색어</label>
-      <input class="field__box" id="q" name="q" maxlength="100" placeholder="제목, 본문, 태그로 검색" autocomplete="off">
+      <input class="field__box" id="q" name="q" type="search" enterkeyhint="search" maxlength="100" placeholder="제목, 본문, 태그로 검색" autocomplete="off">
       <div class="search-bar__btn"><button class="btn btn--primary" type="submit">검색</button></div>
     </form>
-    <div class="filters" id="filters" aria-label="태그 필터">
+    <div class="filters" id="filters" role="group" aria-label="태그 필터">
       <p class="filters__label">태그</p>
     </div>
   </div>

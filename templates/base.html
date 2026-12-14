@@ -11,6 +11,8 @@
 </head>
 {# data-page·data-post-id: 6단계 챗봇이 "지금 어느 화면인지"(페이지 맥락)를 Agent에 넘길 때 읽는다 #}
 <body data-page="{{ page }}"{% if post_id %} data-post-id="{{ post_id }}"{% endif %}>
+  {# 키보드 사용자가 Tab 한 번으로 탑바를 건너뛰고 본문으로 가는 링크. 평소엔 숨어 있다가 포커스되면 보인다 #}
+  <a class="skip-link" href="#main">본문 바로가기</a>
   {# topBar — page 변형: list / write(글쓰기 버튼 숨김) / search(검색 아이콘 초록) / none(상세) #}
   <header class="topbar">
     <div class="topbar__inner">
@@ -31,7 +33,7 @@
     </div>
   </header>
 
-  <main class="page page--{{ page }}">
+  <main class="page page--{{ page }}" id="main" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 

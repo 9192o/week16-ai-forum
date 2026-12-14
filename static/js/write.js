@@ -18,11 +18,7 @@ let saving = false;
 
 // ---------------------------------------------------------------- 칸 상태 (input error)
 function setError(name, message) {
-  const field = form.querySelector(`[data-field="${name}"]`);
-  const msg = field.querySelector(".field__error");
-  field.classList.toggle("is-error", Boolean(message));
-  msg.hidden = !message;
-  msg.textContent = message || "";
+  setFieldState(form.querySelector(`[data-field="${name}"]`), message); // common.js: 화면 표시 + aria-invalid 연결
 }
 
 const isHttpUrl = (v) => /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(v);
@@ -46,12 +42,10 @@ function validate() {
 // 꺼져 있을 때는 옆·아래 안내 문구가 이유를 보여 주고, 켜지면 문구를 숨긴다 (결정사항 1장).
 function updateButtons() {
   const hasLink = Boolean(inputs.link_url.value.trim());
-  draftBtn.disabled = !hasLink;
-  document.getElementById("draft-hint").hidden = hasLink;
+  setDisabledWithHint(draftBtn, document.getElementById("draft-hint"), !hasLink);
 
   const allFilled = Object.values(inputs).every((el) => el.value.trim()) && tags.length > 0;
-  reviewBtn.disabled = !allFilled;
-  document.getElementById("review-hint").hidden = allFilled;
+  setDisabledWithHint(reviewBtn, document.getElementById("review-hint"), !allFilled);
 }
 
 // 사용자가 칸을 고치면 그 칸의 오류 표시와 "AI 초안" 배지를 지운다 (9단계 배지 규칙도 여기서 처리).
@@ -64,7 +58,7 @@ function onEdit(name) {
 Object.entries(inputs).forEach(([name, el]) => el.addEventListener("input", () => onEdit(name)));
 
 // ---------------------------------------------------------------- 태그 입력
-function renderTags() {
+function renderTags(added) {
   tagBox.querySelectorAll(".tag-input__chip").forEach((chip) => chip.remove());
   tags.forEach((t, i) => {
     const chip = document.createElement("button");
@@ -74,6 +68,8 @@ function renderTags() {
     chip.setAttribute("aria-label", `${t} 태그 삭제`);
     chip.onclick = () => { tags.splice(i, 1); renderTags(); onEdit("tags"); tagText.focus(); };
     tagBox.insertBefore(chip, tagText);
+    // 방금 넣은 칩만 살짝 튀어나오게 해서 "들어갔다"를 눈으로 확인시킨다 (나머지 칩은 그대로)
+    if (t === added) playOnce(chip, "is-entering");
   });
 }
 
@@ -84,7 +80,7 @@ function addTag(raw) {
   if (tags.some((t) => t.toLowerCase() === name.toLowerCase())) return;
   if (tags.length >= 10) { setError("tags", "태그는 10개까지 달 수 있어요"); return; }
   tags.push(name);
-  renderTags();
+  renderTags(name);
   onEdit("tags");
 }
 

@@ -10,13 +10,14 @@ document.getElementById("q").value = q;
 if (!q) document.getElementById("q").focus();
 
 /** 조건을 바꿔 새 주소로 이동 (태그를 고르거나 페이지를 넘길 때). 조건이 바뀌면 1페이지부터. */
-function go({ query = q, tags = selected, p = 1 } = {}) {
+function searchURL({ query = q, tags = selected, p = 1 } = {}) {
   const next = new URLSearchParams();
   if (query) next.set("q", query);
   if (tags.length) next.set("tags", tags.join(","));
   if (p > 1) next.set("page", p);
-  location.href = `/search${next.toString() ? "?" + next : ""}`;
+  return `/search${next.toString() ? "?" + next : ""}`;
 }
+function go(opts) { location.href = searchURL(opts); }
 
 // 검색 버튼: 고른 태그는 유지한 채 키워드만 바꾼다.
 document.getElementById("search-form").addEventListener("submit", (e) => {
@@ -69,7 +70,8 @@ async function loadResults() {
     grid.innerHTML = data.posts.map(cardHTML).join("");
     grid.hidden = data.total === 0;
     document.getElementById("empty").hidden = data.total > 0;
-    renderPager(document.getElementById("pager"), data, (n) => go({ p: n }));
+    // 검색은 페이지마다 새로 불러오므로 onGo 없이 링크 그대로 이동한다
+    renderPager(document.getElementById("pager"), data, { hrefFor: (n) => searchURL({ p: n }) });
   } catch (err) {
     document.getElementById("result-title").textContent = err.message;
   }

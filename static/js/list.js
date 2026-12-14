@@ -11,11 +11,16 @@ async function loadPage(page) {
     grid.innerHTML = data.posts.map(cardHTML).join("");
     gridMsg.hidden = data.posts.length > 0;
     gridMsg.textContent = "아직 올라온 포트폴리오가 없어요. 첫 글을 써 보세요!";
-    renderPager(pager, data, (n) => {
-      // 페이지 번호를 주소(?page=2)에 남겨서 상세에 갔다가 "뒤로"를 눌러도 같은 페이지로 돌아오게 한다.
-      history.pushState(null, "", n === 1 ? "/" : `/?page=${n}`);
-      loadPage(n);
-      document.querySelector(".portfolio").scrollIntoView({ behavior: "smooth" });
+    const hrefFor = (n) => (n === 1 ? "/" : `/?page=${n}`);
+    renderPager(pager, data, {
+      hrefFor,
+      onGo: (n) => {
+        // 페이지 번호를 주소(?page=2)에 남겨서 상세에 갔다가 "뒤로"를 눌러도 같은 페이지로 돌아오게 한다.
+        history.pushState(null, "", hrefFor(n));
+        loadPage(n);
+        // "동작 줄이기"를 켠 사용자에게는 부드러운 스크롤 대신 바로 이동
+        document.querySelector(".portfolio").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
+      },
     });
   } catch (err) {
     grid.innerHTML = "";

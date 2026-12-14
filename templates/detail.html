@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
 <article class="detail" id="detail" aria-busy="true">
-  <a class="back-link" href="{{ url_for('page_list') }}">← 목록</a>
+  <a class="back-link" href="{{ url_for('page_list') }}"><span aria-hidden="true">←</span> 목록</a>
   <div class="detail__thumb" id="thumb"></div>
 
   <div class="detail__actions">
-    <a class="btn btn--primary" id="link" href="#" target="_blank" rel="noopener noreferrer">포폴 바로가기</a>
+    <a class="btn btn--primary" id="link" href="#" target="_blank" rel="noopener noreferrer">포폴 바로가기<span class="sr-only"> (새 창)</span></a>
     <button class="like-btn" type="button" id="like" aria-pressed="false">
       <img id="like-icon" src="{{ url_for('static', filename='img/icon-heart.svg') }}" width="20" height="20" alt="">
       <span id="like-count">0</span><span class="sr-only">좋아요</span>
@@ -27,7 +27,7 @@
     <div class="ai-box" id="summary-box" hidden>
       <div class="ai-box__head">
         <p class="ai-box__title">AI 요약</p>
-        <div class="tool-list">
+        <div class="tool-list" id="summary-tools">
           <span class="tool-chip"><span class="tool-chip__label">게시글 요약</span><span class="tool-chip__name">summarize_post</span></span>
           <span class="tool-chip"><span class="tool-chip__label">상세 조회</span><span class="tool-chip__name">get_post</span></span>
         </div>
@@ -45,18 +45,20 @@
     <div class="field" data-field="author">
       <label class="field__label-row" for="c-author"><span class="field__label">글쓴이</span></label>
       <input class="field__box" id="c-author" name="author" maxlength="30" placeholder="이름을 입력하세요" autocomplete="nickname">
-      <p class="field__error" hidden></p>
+      <p class="field__error" id="err-c-author" hidden></p>
     </div>
     <div class="field" data-field="body">
       <label class="sr-only" for="c-body">댓글</label>
-      <textarea class="field__box" id="c-body" name="body" maxlength="1000" placeholder="댓글을 입력하세요"></textarea>
-      <p class="field__error" hidden></p>
+      <textarea class="field__box" id="c-body" name="body" maxlength="1000" placeholder="댓글을 입력하세요" autocomplete="off"></textarea>
+      <p class="field__error" id="err-c-body" hidden></p>
     </div>
     <div class="submit-row">
       <p class="field__helper" id="comment-hint">이름과 댓글을 입력하면 등록할 수 있어요</p>
-      <button class="btn btn--primary" type="submit" id="comment-submit" disabled>댓글 등록</button>
+      <button class="btn btn--primary" type="submit" id="comment-submit" disabled aria-describedby="comment-hint">댓글 등록</button>
     </div>
   </form>
+  {# 댓글 등록 결과를 스크린 리더에 알려 주는 자리 (화면에는 안 보임) #}
+  <p class="sr-only" id="comment-status" aria-live="polite"></p>
   <div class="comment-list" id="comments"></div>
 </article>
 {% endblock %}
