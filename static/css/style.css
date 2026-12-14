@@ -15,7 +15,12 @@
   --dangerBorderSoft: #F09595;
   --likeRed: #E24B4A;   /* 좋아요 누른 하트. 값은 팔레트의 빨강(dangerBorder)과 같지만, 뜻이 달라서 이름을 따로 둔다 */
 
-  --content: 1200px;
+  --content: 1200px;        /* 기본 본문 폭 (상세·작성). 글을 읽고 쓰는 화면이라 한 줄이 너무 길지 않게 둔다 */
+  --content-wide: 1440px;   /* 카드 목록 화면(메인·검색)과 탑바의 최대 폭. 발표 화면(1920px)에서 좌우 여백이 각 240px */
+  /* 넓은 폭은 고정값이 아니라 "창 폭 - 좌우 40px씩"을 따라 줄어든다.
+     왜: 1920px 화면이라도 Windows 배율 125%면 브라우저가 보는 폭은 1536px, 150%면 1280px이다.
+     1440으로 못 박으면 그때 가로 스크롤이 생긴다. 대신 1200 밑으로는 줄이지 않는다(카드 배치를 그 폭에서 맞춰 놨다). */
+  --wide: clamp(var(--content), 100vw - 80px, var(--content-wide));
 }
 
 * { box-sizing: border-box; }
@@ -61,6 +66,7 @@ a, button, input, textarea, summary { touch-action: manipulation; }
   padding: 50px 0 200px;            /* Figma: 탑바와 본문 사이 50, 아래 여백 200 */
 }
 .page--write { padding-bottom: 100px; }
+.page--list, .page--search { width: var(--wide); }   /* 카드 목록 화면만 넓힌다 */
 
 /* ------------------------------------------------------------ topBar */
 /* 탑바는 스크롤해도 화면 위에 붙어 있다 (글쓰기·검색 버튼을 언제든 누를 수 있게).
@@ -78,7 +84,7 @@ a, button, input, textarea, summary { touch-action: manipulation; }
   justify-content: center;
 }
 .topbar__inner {
-  width: var(--content);
+  width: var(--wide);   /* 탑바는 모든 화면에서 넓은 폭. 화면마다 로고 위치가 바뀌면 이동할 때 탑바가 흔들려 보인다 */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -234,7 +240,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 /* ------------------------------------------------------------ 포트폴리오 카드 (link_div) */
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(2, 575px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));   /* 본문 폭을 반씩 나눈다 (1200 → 575씩, 1440 → 695씩). minmax(0,…)는 긴 제목이 칸을 밀어내지 않게 */
   column-gap: 50px;
   row-gap: 65px;
 }
@@ -245,10 +251,11 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
      줄 간격과 간격만 살짝 줄였다. 더 길면 말줄임(…)으로 자른다. */
 .card { --card-h: 180px; display: flex; align-items: flex-start; gap: 50px; }
 @media (hover: hover) and (pointer: fine) {
-  .card:hover .card__title { color: var(--mainColor_dark); }
+  .card:hover .card__title { color: var(--mainColor); }   /* Figma link_div hover 변형과 같은 브랜드 초록 #02B86F */
 }
 .card__info {
-  width: 285px;
+  flex: 1;        /* 사진(240px)은 그대로 두고, 넓어진 만큼 글 영역이 늘어난다 (1200폭에서는 예전과 같은 285px) */
+  min-width: 0;   /* flex 자식은 기본 최소 폭이 "내용 길이"라서, 이게 없으면 말줄임이 안 되고 카드가 넘친다 */
   height: var(--card-h);
   overflow: hidden;   /* 혹시 글이 넘쳐도 카드 높이를 밀어내지 않게 */
   display: flex;
@@ -383,7 +390,9 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   visibility: visible;
   transition: opacity var(--banner-fade) ease, filter var(--banner-fade) ease, visibility 0s;
 }
-.banner__info { width: 600px; display: flex; flex-direction: column; gap: 20px; }
+/* 글 영역 = 배너 폭 - 600px (사진 451 + 글과 사진 사이 149). 1200폭에서는 예전과 같은 600px, 1440폭에서는 840px.
+   600px로 고정해 두면 넓은 화면에서 남는 폭이 전부 글과 사진 사이 빈 공간이 되어 휑해진다. */
+.banner__info { width: calc(100% - 600px); display: flex; flex-direction: column; gap: 20px; }
 .banner__title {
   font-size: 32px;
   font-weight: 700;
