@@ -3,11 +3,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .db import connect_db
+from .routers.comments import router as comments_router
 from .routers.posts import router as posts_router
 from .schemas import HealthResponse
 
 app = FastAPI(title="AI Forum API")
 app.include_router(posts_router)
+app.include_router(comments_router)
 
 
 @app.get(
