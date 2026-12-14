@@ -4,9 +4,10 @@ import type { PostSummary } from "../types/post";
 
 interface PostListProps {
     onSelectPost: (postId: number) => void;
+    refreshVersion: number;
 }
 
-export function PostList({ onSelectPost }: PostListProps) {
+export function PostList({ onSelectPost, refreshVersion }: PostListProps) {
     const [posts, setPosts] = useState<PostSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -57,7 +58,7 @@ export function PostList({ onSelectPost }: PostListProps) {
 
         fetchPosts();
         return () => controller.abort();
-    }, [query]);
+    }, [query, refreshVersion]);
 
     return (
         <>

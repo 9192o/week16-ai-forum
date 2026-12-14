@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { PostDetail } from "./components/PostDetail";
+import { PostForm } from "./components/PostForm";
 import { PostList } from "./components/PostList";
 
 function App() {
   const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [listRefreshVersion, setListRefreshVersion] = useState(0);
+  const [notice, setNotice] = useState("");
   const [status, setStatus] = useState(
     "API와 SQLite 연결을 확인하는 중입니다.",
   );
@@ -29,17 +33,45 @@ function App() {
     void checkConnection();
   }, []);
 
+  function refreshList(message: string) {
+    setListRefreshVersion((version) => version + 1);
+    setNotice(message);
+  }
+
   return (
     <main>
       <h1>AI 게시판</h1>
       <p role="status">{status}</p>
-      <div hidden={selectedPostId !== null}>
-        <PostList onSelectPost={setSelectedPostId} />
+      {notice && <p role="status">{notice}</p>}
+      <div hidden={creating || selectedPostId !== null}>
+        <button type="button" onClick={() => { setNotice(""); setCreating(true); }}>
+          글쓰기
+        </button>
+        <PostList
+          onSelectPost={(id) => { setNotice(""); setSelectedPostId(id); }}
+          refreshVersion={listRefreshVersion}
+        />
       </div>
+      {creating && (
+        <PostForm
+          onCancel={() => setCreating(false)}
+          onSaved={(post) => {
+            setCreating(false);
+            setSelectedPostId(post.id);
+            refreshList("게시글을 작성했습니다.");
+          }}
+        />
+      )}
       {selectedPostId !== null && (
         <PostDetail
+          key={selectedPostId}
           postId={selectedPostId}
           onBack={() => setSelectedPostId(null)}
+          onUpdated={() => refreshList("게시글을 수정했습니다.")}
+          onDeleted={() => {
+            setSelectedPostId(null);
+            refreshList("게시글을 삭제했습니다.");
+          }}
         />
       )}
     </main>
