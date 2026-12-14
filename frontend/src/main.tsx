@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { PostDetail } from "./components/PostDetail";
+import { PostList } from "./components/PostList";
 
 function App() {
+  const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
   const [status, setStatus] = useState(
     "API와 SQLite 연결을 확인하는 중입니다.",
   );
@@ -30,6 +33,15 @@ function App() {
     <main>
       <h1>AI 게시판</h1>
       <p role="status">{status}</p>
+      <div hidden={selectedPostId !== null}>
+        <PostList onSelectPost={setSelectedPostId} />
+      </div>
+      {selectedPostId !== null && (
+        <PostDetail
+          postId={selectedPostId}
+          onBack={() => setSelectedPostId(null)}
+        />
+      )}
     </main>
   );
 }
