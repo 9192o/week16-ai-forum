@@ -99,8 +99,18 @@ td:first-child a:hover, .back-link:hover { color: #277949; }
 }
 h1 + .post-meta { margin-top: 0.65rem; }
 .post-tags:not(:empty) { margin-top: 0.75rem; }
-.post-body, .comment-body { white-space: pre-wrap; line-height: 1.65; }
-.post-body { margin: 1.25rem 0 0; }
+.comment-body { white-space: pre-wrap; line-height: 1.65; }
+.rag-panel { margin-top: 1.5rem; }
+#rag-response { white-space: pre-wrap; overflow-wrap: anywhere; }
+#rag-response:empty { display: none; }
+.post-body { margin: 1.25rem 0 0; line-height: 1.65; overflow-wrap: anywhere; }
+.post-body [id^="post-section-"] { scroll-margin-top: 1rem; }
+.post-body h2, .post-body h3, .post-body h4 { margin: 1.5em 0 0.5em; }
+.post-body pre { overflow-x: auto; padding: 0.85rem; border-radius: 0.45rem; background: #f2f5f3; }
+.post-body :not(pre) > code { padding: 0.1em 0.3em; background: #f2f5f3; }
+.post-body table { display: block; overflow-x: auto; }
+.post-body blockquote { margin-inline: 0; padding-inline: 1rem; border-left: 3px solid #b5c5bb; }
+.post-body img { max-width: 100%; height: auto; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .form-field { display: grid; gap: 0.4rem; margin-bottom: 0.85rem; }
 .form-field label { font-size: 0.9rem; font-weight: 600; }

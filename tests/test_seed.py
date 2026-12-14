@@ -92,3 +92,28 @@ class SeedTests(unittest.TestCase):
         posts, comments = self.snapshot()
         self.assertEqual(len(posts), len(self.seed_data) + len(original[0]))
         self.assertGreater(len(comments), len(original[1]))
+
+    def test_local_seed_rerun_keeps_curated_posts_and_never_mixes_in_bundled_posts(self):
+        local_seed = self.database.with_name("seed_posts_source_text.json")
+        curated = dict(self.seed_data[0], seed_key="curated-local", title="큐레이션 글", comments=[])
+        local_seed.write_text(json.dumps([curated]), encoding="utf-8")
+        post_id = self.client.post("/api/posts", json={"title": "직접 쓴 글", "body": "본문"}).get_json()["id"]
+        self.assertEqual(self.client.post(f"/api/posts/{post_id}/comments", json={"body": "직접 쓴 댓글"}).status_code, 201)
+
+        first = self.runner.invoke(args=["seed"])
+        self.assertEqual(first.exit_code, 0, first.output)
+        original = self.snapshot()
+        self.assertEqual(len(original[0]), 2)
+        listed = self.client.get("/api/posts").get_json()["posts"]
+        self.assertCountEqual([post["title"] for post in listed], ["직접 쓴 글", "큐레이션 글"])
+
+        second = self.runner.invoke(args=["seed"])
+        self.assertEqual(second.exit_code, 0, second.output)
+        self.assertIn("0개 추가, 1개 건너뜀", second.output)
+        self.assertEqual(self.snapshot(), original)
+
+        local_seed.unlink()
+        missing = self.runner.invoke(args=["seed"])
+        self.assertEqual(missing.exit_code, 1, missing.output)
+        self.assertIn("현재 게시판의 시드", missing.output)
+        self.assertEqual(self.snapshot(), original)

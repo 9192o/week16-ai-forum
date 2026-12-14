@@ -1,5 +1,6 @@
 import { createTime, renderTags } from "./post_elements.js";
 import { showFieldErrors } from "./form_errors.js";
+import { connectPostSections, expandMdnMacros } from "./post_markdown.js";
 
 const page = document.querySelector(".detail-page");
 const detail = document.querySelector("#post-detail");
@@ -15,26 +16,54 @@ const deletePost = document.querySelector("#delete-post");
 const postActionStatus = document.querySelector("#post-action-status");
 const commentsClosed = document.querySelector("#comments-closed");
 const commentEditTemplate = document.querySelector("#comment-edit-template");
+const markdown = window.markdownit({ html: false, breaks: true });
+expandMdnMacros(markdown);
+
+for (const [rule, attribute] of [["link_open", "href"], ["image", "src"]]) {
+    const render = markdown.renderer.rules[rule];
+    markdown.renderer.rules[rule] = (tokens, index, options, env, renderer) => {
+        const token = tokens[index];
+        const value = token.attrGet(attribute);
+        if (env.source && value && !value.startsWith("#") && !URL.canParse(value)) {
+            const base = new URL(env.source);
+            if (rule === "image" && base.hostname === "github.com") {
+                base.hostname = "raw.githubusercontent.com";
+                base.pathname = base.pathname.replace(/^\/([^/]+\/[^/]+)\/blob\//, "/$1/");
+            }
+            if (URL.canParse(value, base)) {
+                const resolved = new URL(value, base);
+                if (["http:", "https:"].includes(resolved.protocol)) {
+                    token.attrSet(attribute, resolved.href);
+                }
+            }
+        }
+        return render
+            ? render(tokens, index, options, env, renderer)
+            : renderer.renderToken(tokens, index, options);
+    };
+}
 
 function renderPostBody(text) {
     const body = document.querySelector("#post-body");
     const source = /(^|\n)원문: (https?:\/\/[^\s]+)(?=\s*$)/.exec(text);
-    if (!source) {
-        body.textContent = text;
+    const url = source && URL.canParse(source[2]) ? new URL(source[2]) : null;
+    const hasSource = url && !url.username && !url.password;
+    body.innerHTML = markdown.render(hasSource ? text.slice(0, source.index) : text, {
+        source: hasSource ? url : null,
+    });
+    connectPostSections(body, hasSource ? url : null);
+    if (!hasSource) {
         return;
     }
-    const url = URL.canParse(source[2]) ? new URL(source[2]) : null;
-    if (!url || url.username || url.password || !["http:", "https:"].includes(url.protocol)) {
-        body.textContent = text;
-        return;
-    }
-    const start = source.index + source[1].length + "원문: ".length;
+
+    const footer = document.createElement("p");
     const link = document.createElement("a");
     link.href = url.href;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = source[2];
-    body.replaceChildren(text.slice(0, start), link, text.slice(start + source[2].length));
+    footer.append("원문: ", link);
+    body.append(footer);
 }
 
 function createMeta(record) {

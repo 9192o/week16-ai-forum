@@ -129,19 +129,32 @@ def insert_comment(connection, post_id, body, author, owner_id=None):
 
 
 def seed_posts():
-    posts = json.loads(SEED_POSTS_PATH.read_text(encoding="utf-8"))
+    local_seed_path = Path(current_app.config["DATABASE"]).with_name("seed_posts_source_text.json")
+    seed_path = local_seed_path if local_seed_path.exists() else SEED_POSTS_PATH
+    posts = json.loads(seed_path.read_text(encoding="utf-8"))
     if not isinstance(posts, list):
         raise ValueError("예시 데이터는 게시글 배열이어야 해요.")
+
+    seed_keys = {post["seed_key"] for post in posts}
+    if not all(isinstance(key, str) and key.strip() for key in seed_keys):
+        raise ValueError("예시 게시글마다 비어 있지 않은 식별자가 필요해요.")
 
     connection = get_db()
     added = 0
     with connection:
+        connection.execute("BEGIN IMMEDIATE")
+        active_seed_keys = {row["seed_key"] for row in connection.execute(
+            "SELECT seed_key FROM posts WHERE seed_key IS NOT NULL AND deleted_at IS NULL"
+        )}
+        if active_seed_keys - seed_keys:
+            raise ValueError(
+                f"현재 게시판의 시드가 {seed_path.name}과 달라요. "
+                "이 게시판에 사용한 전체 본문 시드를 SQLite 파일과 같은 폴더에 "
+                "seed_posts_source_text.json 이름으로 두고 다시 실행해 주세요."
+            )
         for post in posts:
-            seed_key = post["seed_key"]
-            if not isinstance(seed_key, str) or not seed_key.strip():
-                raise ValueError("예시 게시글마다 비어 있지 않은 식별자가 필요해요.")
             post_id = insert_post(
-                connection, post["title"], post["body"], post["author"], post["tags"], seed_key
+                connection, post["title"], post["body"], post["author"], post["tags"], post["seed_key"]
             )
             if post_id is None:
                 continue
@@ -153,6 +166,34 @@ def seed_posts():
 
 def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+def read_search_documents():
+    database = Path(current_app.config["DATABASE"]).resolve()
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
+        connection.row_factory = sqlite3.Row
+        connection.execute("BEGIN")
+        documents = {
+            post["id"]: {
+                "post_id": post["id"], "title": post["title"], "body": post["body"],
+                "tags": json.loads(post["tags"]), "comments": [],
+            }
+            for post in connection.execute(
+                "SELECT id, title, body, tags FROM posts WHERE deleted_at IS NULL ORDER BY id"
+            )
+        }
+        for comment in connection.execute("""
+            SELECT comments.post_id, comments.body
+            FROM comments JOIN posts ON posts.id = comments.post_id
+            WHERE posts.deleted_at IS NULL AND comments.deleted_at IS NULL
+            ORDER BY comments.created_at DESC, comments.id DESC
+        """):
+            documents[comment["post_id"]]["comments"].append(comment["body"])
+    return list(documents.values())
+
+
+def active_post_ids():
+    return {post["id"] for post in get_db().execute("SELECT id FROM posts WHERE deleted_at IS NULL")}
 
 
 def get_post(post_id, owner_id=None):
@@ -179,7 +220,8 @@ def get_post(post_id, owner_id=None):
         "comments": [visible_record(comment, owner_id) for comment in comments],
     }
     if detail.pop("deleted_at"):
-        detail.update(title="삭제된 게시글입니다", deleted=True)
+        detail.update(title="삭제된 게시글입니다", body="", author="", tags=[],
+                      updated_at=None, can_edit=False, deleted=True)
     return detail
 
 

@@ -128,6 +128,24 @@ class PostTests(unittest.TestCase):
         self.assertEqual(visitor.delete(comment_path).status_code, 204)
         self.assertEqual(visitor.get(path).get_json()["comments"], [])
 
+    def test_archived_post_with_stored_body_returns_only_deleted_notice_and_comments(self):
+        post_id = self.client.post("/api/posts", json={
+            "title": "보관한 글", "body": "저장된 본문", "author": "작성자", "tags": ["태그"],
+        }).get_json()["id"]
+        path = f"/api/posts/{post_id}"
+        self.assertEqual(self.client.post(path + "/comments", json={"body": "남겨 둘 댓글"}).status_code, 201)
+        with closing(sqlite3.connect(self.config["DATABASE"])) as connection, connection:
+            connection.execute("UPDATE posts SET deleted_at=CURRENT_TIMESTAMP WHERE id=?", (post_id,))
+
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        detail = response.get_json()
+        self.assertTrue(detail["deleted"])
+        self.assertEqual(detail["title"], "삭제된 게시글입니다")
+        self.assertEqual((detail["body"], detail["author"], detail["tags"]), ("", "", []))
+        self.assertFalse(detail["can_edit"])
+        self.assertEqual([comment["body"] for comment in detail["comments"]], ["남겨 둘 댓글"])
+
     def test_create_comment_for_missing_post_returns_404_without_saving(self):
         for post_id in (42, 2**63):
             with self.subTest(post_id=post_id):

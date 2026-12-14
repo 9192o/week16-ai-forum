@@ -7,6 +7,12 @@ from flask import Flask, abort, render_template, request, session
 
 from . import db
 from .gemini import gemini_check
+from .rag_answer import rag_ask, rag_ask_api
+from .rag_compare import rag_compare_tags
+from .rag_export import export_rag
+from .rag_index import build_rag_index
+from .rag_probe import rag_embedding_check
+from .rag_search import rag_search
 
 
 POSTS_PER_PAGE = 20
@@ -35,6 +41,7 @@ def create_app(config=None):
     app.add_url_rule("/posts/<int:post_id>/edit", view_func=post_edit_page)
     app.add_url_rule("/api/posts", view_func=list_posts)
     app.add_url_rule("/api/posts", view_func=create_post, methods=["POST"])
+    app.add_url_rule("/api/rag/ask", view_func=rag_ask_api, methods=["POST"])
     app.add_url_rule("/api/posts/<int:post_id>", view_func=get_post)
     app.add_url_rule("/api/posts/<int:post_id>", endpoint="update_post", view_func=create_post, methods=["PUT"])
     app.add_url_rule("/api/posts/<int:post_id>", view_func=delete_post, methods=["DELETE"])
@@ -49,7 +56,13 @@ def create_app(config=None):
     app.register_error_handler(404, post_not_found)
     app.register_error_handler(500, internal_error)
     app.cli.command("seed")(seed)
+    app.cli.command("export-rag")(export_rag)
     app.cli.add_command(gemini_check)
+    app.cli.add_command(rag_embedding_check)
+    app.cli.add_command(build_rag_index)
+    app.cli.add_command(rag_search)
+    app.cli.add_command(rag_ask)
+    app.cli.add_command(rag_compare_tags)
     return app
 
 
