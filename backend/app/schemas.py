@@ -14,14 +14,6 @@ class HealthResponse(BaseModel):
     )
 
 
-class Comment(BaseModel):
-    id: int
-    post_id: int
-    author: str
-    content: str
-    created_at: datetime
-
-
 class RequestValidationIssue(BaseModel):
     loc: list[str | int]
     msg: str
@@ -32,10 +24,36 @@ class RequestValidationResponse(BaseModel):
     detail: list[RequestValidationIssue]
 
 
+class CommentDetail(BaseModel):
+    id: int
+    post_id: int
+    author: str
+    content: str
+    created_at: datetime
+
+
+class CommentCreate(BaseModel):
+    author: NonBlank = Field(description="댓글에 표시할 작성자 이름")
+    password: NonBlank = Field(
+        description="이 댓글을 수정하거나 삭제할 때 사용할 비밀번호",
+        repr=False,
+        json_schema_extra={"writeOnly": True},
+    )
+    content: NonBlank = Field(description="댓글 본문")
+
+
+class CommentUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    content: NonBlank = Field(description="새 댓글 본문")
+
+
 class PostCreate(BaseModel):
     title: NonBlank = Field(description="게시글 제목")
     content: NonBlank = Field(description="게시글 본문")
-    tags: list[str] = Field(description="태그 목록. 태그 없이 작성하려면 빈 배열을 보냅니다.")
+    tags: list[str] = Field(
+        description="태그 목록. 태그 없이 작성하려면 빈 배열을 보냅니다."
+    )
     author: NonBlank = Field(description="게시글에 표시할 작성자 이름")
     password: NonBlank = Field(
         description="이 글을 수정하거나 삭제할 때 사용할 비밀번호",
@@ -54,7 +72,8 @@ class PostUpdate(BaseModel):
         default_factory=lambda: None, description="새 본문"
     )
     tags: list[str] | SkipJsonSchema[None] = Field(
-        default_factory=lambda: None, description="교체할 태그 목록. 빈 배열은 전체 제거입니다."
+        default_factory=lambda: None,
+        description="교체할 태그 목록. 빈 배열은 전체 제거입니다.",
     )
 
     @model_validator(mode="after")
@@ -78,4 +97,4 @@ class PostSummary(BaseModel):
 
 class PostDetail(PostSummary):
     content: str
-    comments: list[Comment]
+    comments: list[CommentDetail]

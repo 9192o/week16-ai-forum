@@ -1,39 +1,34 @@
 from collections import defaultdict
 from sqlite3 import Connection
 from typing import Annotated, Literal
-from urllib.parse import unquote
 
-from fastapi import APIRouter, Body, Header, HTTPException, Path, Query, Response, status
+from fastapi import (
+    APIRouter,
+    Body,
+    HTTPException,
+    Path,
+    Query,
+    Response,
+    status,
+)
 
 from ..db import connect_db
-from ..passwords import hash_password, verify_password
+from ..passwords import hash_password
 from ..schemas import (
-    Comment,
+    CommentDetail,
     PostCreate,
     PostDetail,
     PostSummary,
     PostUpdate,
     RequestValidationResponse,
 )
+from ._resource_password import ResourcePasswordHeader, require_resource_password
 
 router = APIRouter(
     prefix="/api/posts",
     tags=["게시판"],
 )
 
-
-ResourcePasswordHeader = Annotated[
-    str | None,
-    Header(
-        alias="Resource-Password",
-        description=(
-            "작성할 때 설정한 비밀번호를 UTF-8로 퍼센트 인코딩한 값입니다. "
-            "예를 들어 JavaScript에서는 encodeURIComponent를 사용합니다. "
-            "존재하는 글을 수정하거나 삭제할 때 이 헤더를 생략하면 403을 반환합니다."
-        ),
-        examples=["example-password"],
-    ),
-]
 
 POST_WRITE_ERRORS = {
     403: {
@@ -276,7 +271,7 @@ def _load_post_detail(conn: Connection, post_id: int) -> PostDetail:
         created_at=created_at,
         tags=[row[0] for row in tag_rows],
         comments=[
-            Comment(
+            CommentDetail(
                 id=comment_id,
                 post_id=comment_post_id,
                 author=comment_author,
@@ -563,14 +558,5 @@ def _require_post_password(
     if credential_row is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    if not encoded_password:
-        raise HTTPException(status_code=403, detail="Invalid password")
-
-    try:
-        password = unquote(encoded_password, encoding="utf-8", errors="strict")
-    except UnicodeDecodeError:
-        raise HTTPException(status_code=403, detail="Invalid password") from None
-
     (stored_password_hash,) = credential_row
-    if not verify_password(password, stored_password_hash):
-        raise HTTPException(status_code=403, detail="Invalid password")
+    require_resource_password(encoded_password, stored_password_hash)
