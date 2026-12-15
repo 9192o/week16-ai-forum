@@ -5,6 +5,7 @@
   2. posts, comments, tags, post_tags 를 비운다
   3. velog_posts.json (내 블로그 실제 글, source='velog')
      + ai_seed.json (AI가 만든 보충 글과 댓글, source='ai-seed') 을 넣는다
+  4. RAG chunk 를 전부 다시 만든다 (schema.sql 이 chunks 를 비우고, 위 INSERT 는 index_post 를 거치지 않으므로)
 """
 import json
 import sys
@@ -66,7 +67,11 @@ def main() -> None:
         cur.execute("SELECT count(*) AS n FROM tags")
         n_tags = cur.fetchone()["n"]
 
-    print(f"게시글 {sum(by_source.values())}개 {by_source}, 댓글 {n_comments}개, 태그 {n_tags}개")
+        # 4. 전체 색인: 글을 직접 INSERT 해서 chunk 가 없으니 전부 다시 만든다 (임베딩 모델 로드로 20초 정도)
+        from rag.indexer import rebuild_all
+        _, n_chunks = rebuild_all(cur)
+
+    print(f"게시글 {sum(by_source.values())}개 {by_source}, 댓글 {n_comments}개, 태그 {n_tags}개, chunk {n_chunks}개")
 
 
 if __name__ == "__main__":
