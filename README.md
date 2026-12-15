@@ -6,6 +6,8 @@
 
 Day 1 게시판 구현과 통합 검증을 마쳤다. 목록에서 제목·본문을 검색하고 태그 하나로 결과를 좁힐 수 있다. 글과 댓글은 계정 없이 작성하며, 각각 작성할 때 정한 비밀번호로 수정·삭제한다. CS1QA 시드 스크립트는 게시글 2,770건과 댓글 2,770건을 생성한다. React 시작 화면은 `GET /api/health`로 FastAPI와 SQLite 연결 상태를 표시한다. [게시판 기능과 API 명세](docs/FEATURES_FORUM.md) · [Day 1 검증 결과](docs/FEATURES_FORUM.md#기능별-구현-현황)
 
+Day 2에는 FastAPI에서 로컬 Qwen 임베딩 서버와 EXAONE 답변 서버를 호출하는 연결을 검증했다. 다음 작업은 게시글·댓글 청킹이다. [RAG 진행 상황](docs/FEATURES_RAG.md#구현-티켓) · [모델 서버 CMD 실행과 설정](docs/FEATURES_RAG.md#로컬-모델-서버-실행)
+
 ## 로컬 실행
 
 Node.js 22.12 이상, npm, Python 3.12 이상, uv가 필요하다. 레포 루트에서 터미널 두 개를 열어 백엔드와 프런트엔드를 각각 실행한다.
