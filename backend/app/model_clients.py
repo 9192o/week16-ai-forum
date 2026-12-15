@@ -6,7 +6,7 @@ EMBEDDING_MODEL_URL = getenv("EMBEDDING_MODEL_URL", "http://127.0.0.1:8081/v1")
 RAG_MODEL_URL = getenv("RAG_MODEL_URL", "http://127.0.0.1:8082/v1")
 EMBEDDING_MODEL_ID = getenv("EMBEDDING_MODEL_ID", r".\Qwen3-Embedding-4B-Q4_K_M.gguf")
 RAG_MODEL_ID = getenv("RAG_MODEL_ID", r".\EXAONE-3.5-2.4B-Instruct-Q4_K_M.gguf")
-ANSWER_MAX_TOKENS = 512
+ANSWER_MAX_TOKENS = 768
 
 embedding_client = OpenAI(
     base_url=EMBEDDING_MODEL_URL,
