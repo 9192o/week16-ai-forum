@@ -1,11 +1,8 @@
-"""게시판 API (과제 문서 5절 표의 앞 4개).
-
+"""게시판 API
 GET  /api/posts                  게시글 목록
 GET  /api/posts/<id>             게시글 상세 (본문 + 댓글 + 태그)
 POST /api/posts                  게시글 작성
 POST /api/posts/<id>/comments    댓글 작성
-
-응답 모양은 6절 예시 JSON(댓글과 태그가 글 안에 들어 있는 형태)에 맞춘다.
 """
 from flask import Blueprint, jsonify, request
 
@@ -37,7 +34,7 @@ def to_iso(row: dict, key: str = "created_at") -> dict:
 
 
 def parse_tags(raw) -> list[str]:
-    """태그 입력을 리스트로 정리한다. ["RAG", "embedding"] 도 "RAG, embedding" 도 받는다."""
+    """태그 입력을 리스트로 정리 ["RAG", "embedding"] 도 "RAG, embedding" 도 받음."""
     if raw is None:
         return []
     if isinstance(raw, str):
@@ -69,7 +66,7 @@ def save_tags(cur, post_id: int, tags: list[str]) -> None:
 
 
 def fetch_post(cur, post_id: int) -> dict | None:
-    """글 하나를 6절 JSON 모양으로 읽는다. 없으면 None."""
+    """글 하나를 JSON 모양으로. 없으면 None."""
     cur.execute(
         f"SELECT p.id, p.title, p.body, p.author, p.created_at, p.source, {TAGS_SQL} FROM posts p WHERE p.id = %s",
         (post_id,),
@@ -139,6 +136,10 @@ def create_post():
         )
         post_id = cur.fetchone()["id"]
         save_tags(cur, post_id, tags)
+
+        from rag.indexer import index_post
+        index_post(cur, post_id)
+
         post = fetch_post(cur, post_id)
     return jsonify(post), 201
 
@@ -162,4 +163,8 @@ def create_comment(post_id: int):
             (post_id, author, body),
         )
         comment = to_iso(cur.fetchone())
+
+        from rag.indexer import index_post
+        index_post(cur, post_id)
+        
     return jsonify(comment), 201
