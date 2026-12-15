@@ -42,6 +42,13 @@ def _index_config_key() -> str:
     )
 
 
+def is_index_ready(conn: sqlite3.Connection) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM rag_index_state WHERE id = 1 AND config_key = ? AND is_ready = 1",
+        (_index_config_key(),),
+    ).fetchone() is not None
+
+
 def _prepare_index() -> str:
     config_key = _index_config_key()
     with connect_db(begin_immediate=True) as conn:

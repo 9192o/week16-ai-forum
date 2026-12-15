@@ -29,6 +29,8 @@ def embed_text(text: str) -> list[float]:
         encoding_format="float",
     )
 
+    if not response.data:
+        raise ValueError("Embedding response contains no vectors.")
     return response.data[0].embedding
 
 

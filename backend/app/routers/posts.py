@@ -14,6 +14,7 @@ from fastapi import (
 
 from ..db import connect_db
 from ..passwords import hash_password
+from ..post_queries import list_post_rows
 from ..rag_index import enqueue_index_job
 from ..schemas import (
     CommentDetail,
@@ -107,49 +108,8 @@ def view_posts(
         Query(description="게시글에 등록된 태그 하나와 정확히 일치해야 합니다."),
     ] = None,
 ) -> list[PostSummary]:
-    keyword = q.strip() if q is not None else ""
-    conditions: list[str] = []
-    params: list[str] = []
-
-    if keyword:
-        if scope == "title":
-            conditions.append("instr(lower(title), lower(?)) > 0")
-            params.append(keyword)
-        elif scope == "content":
-            conditions.append("instr(lower(content), lower(?)) > 0")
-            params.append(keyword)
-        else:
-            conditions.append(
-                "(instr(lower(title), lower(?)) > 0 "
-                "OR instr(lower(content), lower(?)) > 0)"
-            )
-            params.extend((keyword, keyword))
-
-    if tag is not None:
-        conditions.append(
-            """
-            EXISTS (
-                SELECT 1
-                FROM post_tags
-                WHERE post_tags.post_id = posts.id
-                  AND post_tags.tag = ?
-            )
-            """
-        )
-        params.append(tag)
-
-    where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
-
     with connect_db() as conn:
-        post_rows = conn.execute(
-            f"""
-            SELECT id, title, author, created_at
-            FROM posts
-            {where_clause}
-            ORDER BY created_at DESC, id DESC
-            """,
-            params,
-        ).fetchall()
+        post_rows = list_post_rows(conn, q=q, scope=scope, tag=tag)
 
         if not post_rows:
             return []

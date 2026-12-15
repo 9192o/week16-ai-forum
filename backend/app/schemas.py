@@ -98,3 +98,33 @@ class PostSummary(BaseModel):
 class PostDetail(PostSummary):
     content: str
     comments: list[CommentDetail]
+
+
+class SourceExcerpt(BaseModel):
+    post_id: int
+    post_title: str
+    comment_id: int | None
+    excerpt: str
+
+
+class SearchResultCard(BaseModel):
+    post_id: int
+    post_title: str
+    excerpts: list[SourceExcerpt]
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ] = Field(
+        description="앞뒤 공백을 제외한 검색어 1~1,000자",
+        examples=["파이썬 리스트 끝에 원소 하나를 추가하려면 어떻게 하나요?"],
+    )
+
+
+class SearchResponse(BaseModel):
+    mode: Literal["semantic", "keyword"]
+    fallback_reason: Literal["index_preparing", "model_unavailable", "model_timeout"] | None
+    results: list[SearchResultCard]

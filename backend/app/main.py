@@ -10,7 +10,9 @@ from .db import connect_db
 from .rag_index import run_index_worker
 from .routers.comments import router as comments_router
 from .routers.posts import router as posts_router
+from .routers.rag import router as rag_router
 from .schemas import HealthResponse
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -26,6 +28,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="AI Forum API", lifespan=lifespan)
 app.include_router(posts_router)
 app.include_router(comments_router)
+app.include_router(rag_router)
 
 
 @app.get(
