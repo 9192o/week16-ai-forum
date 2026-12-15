@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { PostDetail } from "./components/PostDetail";
 import { PostForm } from "./components/PostForm";
 import { PostList } from "./components/PostList";
+import { RagPanel } from "./components/RagPanel";
 
 function App() {
   const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
@@ -44,6 +45,7 @@ function App() {
       <p role="status">{status}</p>
       {notice && <p role="status">{notice}</p>}
       <div hidden={creating || selectedPostId !== null}>
+        <RagPanel />
         <button type="button" onClick={() => { setNotice(""); setCreating(true); }}>
           글쓰기
         </button>
