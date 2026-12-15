@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 import type { AskResponse, SearchResponse } from "../types/rag";
+import "./RagPanel.css";
 
 const fallbackMessages = {
     index_preparing: "의미 검색을 준비 중입니다. 키워드 검색 결과를 표시합니다.",
@@ -21,12 +22,17 @@ export function RagPanel({ onSelectPost }: RagPanelProps) {
     const [search, setSearch] = useState<SearchResponse | null>(null);
     const [answer, setAnswer] = useState<AskResponse | null>(null);
     const [error, setError] = useState("");
+    const [pending, setPending] = useState(false);
+    const text = input.trim();
+    const limit = asking ? 4000 : 1000;
+    const tooLong = Array.from(text).length > limit;
 
     async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        const text = input.trim();
-        if (!text) return;
+        if (pending || !text || tooLong) return;
 
+        const failureMessage = asking ? "답변을 불러오지 못했습니다." : "검색을 완료하지 못했습니다.";
+        setPending(true);
         setSearch(null);
         setAnswer(null);
         setError("");
@@ -36,7 +42,12 @@ export function RagPanel({ onSelectPost }: RagPanelProps) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(asking ? { question: text } : { query: text }),
             });
-            if (!response.ok) throw new Error();
+            if (!response.ok) {
+                const failure: { detail?: { message?: string } } = await response.json();
+                const message = failure?.detail?.message;
+                setError(typeof message === "string" ? message : failureMessage);
+                return;
+            }
             if (asking) {
                 const data: AskResponse = await response.json();
                 setAnswer(data);
@@ -45,16 +56,18 @@ export function RagPanel({ onSelectPost }: RagPanelProps) {
                 setSearch(data);
             }
         } catch {
-            setError(asking ? "답변을 불러오지 못했습니다." : "검색을 완료하지 못했습니다.");
+            setError(failureMessage);
+        } finally {
+            setPending(false);
         }
     }
 
     return (
-        <section aria-labelledby="rag-heading">
+        <section className="rag-panel" aria-labelledby="rag-heading">
             <h2 id="rag-heading">게시판 AI</h2>
             <label>
                 기능{" "}
-                <select value={asking ? "ask" : "search"} onChange={(event) => {
+                <select disabled={pending} value={asking ? "ask" : "search"} onChange={(event) => {
                     setAsking(event.target.value === "ask");
                     setError("");
                 }}>
@@ -65,12 +78,21 @@ export function RagPanel({ onSelectPost }: RagPanelProps) {
             <form onSubmit={handleSubmit}>
                 <label>
                     {asking ? "질문" : "검색어"}
-                    <textarea value={input} onChange={(event) => setInput(event.target.value)} />
+                    <textarea
+                        rows={3}
+                        disabled={pending}
+                        aria-invalid={tooLong || undefined}
+                        aria-describedby="rag-input-limit"
+                        value={input}
+                        onChange={(event) => setInput(event.target.value)}
+                    />
                 </label>
-                <button type="submit" disabled={!input.trim()}>
+                <small id="rag-input-limit" role={tooLong ? "alert" : undefined}>최대 {limit.toLocaleString("ko-KR")}자</small>{" "}
+                <button type="submit" disabled={pending || !text || tooLong}>
                     {asking ? "질문하기" : "유사 글 검색"}
                 </button>
             </form>
+            {pending && <p role="status">{asking ? "근거를 찾아 답변을 작성하는 중입니다." : "유사 글을 찾는 중입니다."}</p>}
             {error && <p role="alert">{error}</p>}
             {!asking && search && (
                 <>
@@ -88,7 +110,7 @@ export function RagPanel({ onSelectPost }: RagPanelProps) {
                                         </button>
                                     </h3>
                                     {post.excerpts.map((source) => (
-                                        <blockquote key={source.comment_id ?? "post"} style={{ whiteSpace: "pre-wrap" }}>
+                                        <blockquote key={source.comment_id ?? "post"}>
                                             <strong>{source.comment_id === null ? "본문" : "댓글"}</strong>{"\n"}
                                             {source.excerpt}
                                         </blockquote>
@@ -105,9 +127,9 @@ export function RagPanel({ onSelectPost }: RagPanelProps) {
                     {answer.items.map((item, index) => (
                         <article key={index}>
                             <h3>{answerKinds[item.kind]}</h3>
-                            <p style={{ whiteSpace: "pre-wrap" }}>{item.text}</p>
+                            <p>{item.text}</p>
                             {item.excerpts.map((source, sourceIndex) => (
-                                <blockquote key={sourceIndex} style={{ whiteSpace: "pre-wrap" }}>
+                                <blockquote key={sourceIndex}>
                                     <button type="button" onClick={() => onSelectPost(source.post_id)}>
                                         {source.post_title}
                                     </button>
