@@ -1,10 +1,12 @@
 from asyncio import create_task, to_thread
 from contextlib import asynccontextmanager
+from pathlib import Path
 from threading import Event
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from .db import connect_db
 from .rag_index import run_index_worker
@@ -26,10 +28,37 @@ async def lifespan(_app: FastAPI):
         await worker
 
 
-app = FastAPI(title="AI Forum API", lifespan=lifespan)
+app = FastAPI(title="AI Forum API", lifespan=lifespan, docs_url=None)
 app.include_router(posts_router)
 app.include_router(comments_router)
 app.include_router(rag_router)
+
+
+@app.get("/docs", include_in_schema=False)
+def swagger_docs(request: Request) -> HTMLResponse:
+    root_path = request.scope.get("root_path", "").rstrip("/")
+    oauth2_redirect_url = root_path + app.swagger_ui_oauth2_redirect_url
+    html = get_swagger_ui_html(
+        openapi_url=root_path + app.openapi_url,
+        title=f"{app.title} - Swagger UI",
+        oauth2_redirect_url=oauth2_redirect_url,
+        swagger_ui_parameters=app.swagger_ui_parameters,
+        init_oauth=app.swagger_ui_init_oauth,
+    )
+    theme_link = '<link rel="stylesheet" href="docs/christmas.css">'
+    return HTMLResponse(html.body.decode("utf-8").replace("</head>", f"{theme_link}\n</head>", 1))
+
+
+@app.get("/docs/christmas.css", include_in_schema=False)
+def swagger_christmas_theme() -> FileResponse:
+    return FileResponse(Path(__file__).with_name("swagger_christmas.css"), media_type="text/css")
+
+
+app.add_api_route(
+    app.swagger_ui_oauth2_redirect_url,
+    get_swagger_ui_oauth2_redirect_html,
+    include_in_schema=False,
+)
 
 _default_openapi = app.openapi
 
