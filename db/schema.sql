@@ -54,3 +54,14 @@ create table if not exists rag_index_jobs (
     retry_count INTEGER not null default 0 check (retry_count >= 0),
     next_attempt_at TEXT not null default CURRENT_TIMESTAMP
 );
+
+create view if not exists rag_searchable_chunks as
+select chunk.*
+from rag_chunks as chunk
+join posts as post on post.id = chunk.post_id
+left join comments as comment
+    on comment.id = chunk.comment_id and comment.post_id = chunk.post_id
+where (chunk.comment_id is null or comment.id is not null)
+    and not exists (
+        select 1 from rag_index_jobs as job where job.post_id = chunk.post_id
+    );

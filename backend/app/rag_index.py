@@ -1,8 +1,10 @@
 import json
+import logging
 import sqlite3
 from hashlib import sha256
 from math import isfinite
 from struct import pack
+from threading import Event
 from uuid import uuid4
 
 from .chunking import MAX_CHUNK_TOKENS, chunk_comment, chunk_post
@@ -11,6 +13,7 @@ from .model_clients import EMBEDDING_MODEL_ID, EMBEDDING_MODEL_URL, embed_text
 
 # Bump this when the chunk boundaries or embedding input format change.
 CHUNKING_VERSION = 1
+logger = logging.getLogger(__name__)
 
 
 def enqueue_index_job(conn: sqlite3.Connection, post_id: int) -> None:
@@ -27,8 +30,8 @@ def enqueue_index_job(conn: sqlite3.Connection, post_id: int) -> None:
     )
 
 
-def _prepare_index() -> str:
-    config_key = json.dumps(
+def _index_config_key() -> str:
+    return json.dumps(
         {
             "model": EMBEDDING_MODEL_ID,
             "server": EMBEDDING_MODEL_URL.rstrip("/"),
@@ -37,6 +40,10 @@ def _prepare_index() -> str:
         },
         sort_keys=True,
     )
+
+
+def _prepare_index() -> str:
+    config_key = _index_config_key()
     with connect_db(begin_immediate=True) as conn:
         state = conn.execute(
             "SELECT config_key FROM rag_index_state WHERE id = 1"
@@ -85,12 +92,20 @@ def _read_post(
     return post[0], post[1], tags, comments
 
 
-def _index_post(post_id: int, config_key: str) -> int:
+def _job_is_current(conn: sqlite3.Connection, post_id: int, version: str) -> bool:
+    return conn.execute(
+        "SELECT version FROM rag_index_jobs WHERE post_id = ?", (post_id,)
+    ).fetchone() == (version,)
+
+
+def _index_post(post_id: int, config_key: str, *, version: str | None = None) -> int:
     with connect_db() as conn:
         conn.execute("BEGIN")
         _require_index_config(conn, config_key)
+        if version is not None and not _job_is_current(conn, post_id, version):
+            return 0
         source = _read_post(conn, post_id)
-        if source is None:
+        if source is None and version is None:
             raise LookupError(f"Post {post_id} does not exist.")
         cached = {
             (comment_id, start, end, input_hash): embedding
@@ -103,10 +118,12 @@ def _index_post(post_id: int, config_key: str) -> int:
             )
         }
 
-    title, body, tags, comments = source
-    chunks = chunk_post(post_id, title, tags, body)
-    for comment_id, content in comments:
-        chunks.extend(chunk_comment(post_id, comment_id, title, content))
+    chunks = []
+    if source is not None:
+        title, body, tags, comments = source
+        chunks = chunk_post(post_id, title, tags, body)
+        for comment_id, content in comments:
+            chunks.extend(chunk_comment(post_id, comment_id, title, content))
 
     rows = {}
     for chunk in chunks:
@@ -122,6 +139,8 @@ def _index_post(post_id: int, config_key: str) -> int:
 
     with connect_db(begin_immediate=True) as conn:
         _require_index_config(conn, config_key)
+        if version is not None and not _job_is_current(conn, post_id, version):
+            return 0
         if _read_post(conn, post_id) != source:
             raise RuntimeError(
                 f"Post {post_id} changed during indexing. Rerun indexing."
@@ -137,7 +156,57 @@ def _index_post(post_id: int, config_key: str) -> int:
                 """,
                 ((post_id, *key, embedding) for key, embedding in rows.items()),
             )
+        if version is not None:
+            conn.execute("DELETE FROM rag_index_jobs WHERE post_id = ?", (post_id,))
     return len(rows)
+
+
+def process_next_index_job() -> bool:
+    config_key = _index_config_key()
+    with connect_db() as conn:
+        job = conn.execute(
+            """
+            SELECT post_id, version, retry_count FROM rag_index_jobs
+            WHERE next_attempt_at <= CURRENT_TIMESTAMP
+              AND EXISTS (
+                  SELECT 1 FROM rag_index_state
+                  WHERE id = 1 AND config_key = ? AND is_ready = 1
+              )
+            ORDER BY next_attempt_at, post_id
+            LIMIT 1
+            """,
+            (config_key,),
+        ).fetchone()
+    if job is None:
+        return False
+
+    post_id, version, retry_count = job
+    try:
+        _index_post(post_id, config_key, version=version)
+    except Exception:
+        delay = min(300, 2 ** min(retry_count, 9))
+        with connect_db() as conn:
+            conn.execute(
+                """
+                UPDATE rag_index_jobs
+                SET retry_count = retry_count + 1,
+                    next_attempt_at = datetime('now', ?)
+                WHERE post_id = ? AND version = ? AND retry_count = ?
+                """,
+                (f"+{delay} seconds", post_id, version, retry_count),
+            )
+        logger.exception("RAG index refresh failed for post %s", post_id)
+    return True
+
+
+def run_index_worker(stop: Event) -> None:
+    while not stop.is_set():
+        try:
+            if process_next_index_job():
+                continue
+        except sqlite3.Error:
+            logger.exception("RAG index worker could not access its queue")
+        stop.wait(1)
 
 
 def index_post(post_id: int) -> int:

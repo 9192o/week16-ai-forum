@@ -1,13 +1,29 @@
+from asyncio import create_task, to_thread
+from contextlib import asynccontextmanager
+from threading import Event
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .db import connect_db
+from .rag_index import run_index_worker
 from .routers.comments import router as comments_router
 from .routers.posts import router as posts_router
 from .schemas import HealthResponse
 
-app = FastAPI(title="AI Forum API")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    stop = Event()
+    worker = create_task(to_thread(run_index_worker, stop))
+    try:
+        yield
+    finally:
+        stop.set()
+        await worker
+
+
+app = FastAPI(title="AI Forum API", lifespan=lifespan)
 app.include_router(posts_router)
 app.include_router(comments_router)
 
