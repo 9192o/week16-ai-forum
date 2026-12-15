@@ -6,7 +6,7 @@
 
 Day 1 게시판 구현과 통합 검증을 마쳤다. 목록에서 제목·본문을 검색하고 태그 하나로 결과를 좁힐 수 있다. 글과 댓글은 계정 없이 작성하며, 각각 작성할 때 정한 비밀번호로 수정·삭제한다. CS1QA 시드 스크립트는 게시글 2,770건과 댓글 2,770건을 생성한다. React 시작 화면은 `GET /api/health`로 FastAPI와 SQLite 연결 상태를 표시한다. [게시판 기능과 API 명세](docs/FEATURES_FORUM.md) · [Day 1 검증 결과](docs/FEATURES_FORUM.md#기능별-구현-현황)
 
-Day 2에는 FastAPI에서 로컬 Qwen 임베딩 서버와 EXAONE 답변 서버를 호출하는 연결을 검증했다. 다음 작업은 게시글·댓글 청킹이다. [RAG 진행 상황](docs/FEATURES_RAG.md#구현-티켓) · [모델 서버 CMD 실행과 설정](docs/FEATURES_RAG.md#로컬-모델-서버-실행)
+RAG는 게시글·댓글 청킹과 벡터 인덱스의 구축·자동 갱신을 마쳤다. `POST /api/rag/search`는 유사 게시글과 원문 발췌를 반환한다. 인덱스 준비 중, 임베딩 서버 연결 실패, 응답 시간 초과에는 기존 키워드 검색으로 전환한다. 다음 작업은 근거 기반 질의응답 API다. [RAG 진행 상황](docs/FEATURES_RAG.md#구현-티켓) · [모델 서버 CMD 실행과 설정](docs/FEATURES_RAG.md#로컬-모델-서버-실행)
 
 ## 로컬 실행
 
@@ -36,7 +36,7 @@ Windows 외 환경에서는 `npm.cmd` 대신 `npm`을 사용한다.
 | 주소 | 용도 |
 | --- | --- |
 | `http://127.0.0.1:5173/` | 시작 화면에서 API와 SQLite 연결 상태 확인 |
-| `http://127.0.0.1:8000/docs` | FastAPI 대화형 API 문서 |
+| `http://127.0.0.1:8000/docs` | FastAPI Swagger UI. `RAG`에서 유사 게시글 검색을 실행하고 응답 예시를 확인할 수 있다. |
 | `http://127.0.0.1:8000/api/health` | 백엔드와 SQLite 연결 확인 |
 
 Vite는 `/api` 요청을 백엔드로 전달한다. 프런트엔드 타입 검사와 빌드는 `frontend/`에서 `npm.cmd run build`로 실행한다.
