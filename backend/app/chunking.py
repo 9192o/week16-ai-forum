@@ -51,7 +51,7 @@ def chunk_comment(
     return _chunk_document(post_id, comment_id, post_title, body, count_tokens)
 
 
-def _code_spans(body: str) -> Iterator[tuple[int, int]]:
+def code_spans(body: str) -> Iterator[tuple[int, int]]:
     opening = None
     for marker in _CODE_MARKER.finditer(body):
         fence = marker.group(1)
@@ -74,7 +74,7 @@ def _code_spans(body: str) -> Iterator[tuple[int, int]]:
         yield opening.start(), len(body)
 
 
-def _fitting_prefix_end(start: int, end: int, fits: Callable[[int], bool]) -> int:
+def fitting_prefix_end(start: int, end: int, fits: Callable[[int], bool]) -> int:
     best = start
     low, high = start + 1, end
     while low <= high:
@@ -106,7 +106,7 @@ def _chunk_document(
 
     # Reserve room for the body when an unusually long title or tag list dominates the budget.
     if count_tokens(context + "\n\n") > MAX_CHUNK_TOKENS // 2:
-        end = _fitting_prefix_end(
+        end = fitting_prefix_end(
             0,
             len(context),
             lambda stop: count_tokens(context[:stop] + "\n\n") <= MAX_CHUNK_TOKENS // 2,
@@ -141,7 +141,7 @@ def _chunk_document(
                 return
 
         while start < end:
-            stop = _fitting_prefix_end(
+            stop = fitting_prefix_end(
                 start,
                 end,
                 lambda offset: (
@@ -158,7 +158,7 @@ def _chunk_document(
 
     chunks: list[Chunk] = []
     start = 0
-    for code_start, code_end in _code_spans(body):
+    for code_start, code_end in code_spans(body):
         if start < code_start:
             split(start, code_start, code=False)
         split(code_start, code_end, code=True)

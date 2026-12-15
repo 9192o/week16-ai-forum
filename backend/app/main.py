@@ -10,7 +10,7 @@ from .db import connect_db
 from .rag_index import run_index_worker
 from .routers.comments import router as comments_router
 from .routers.posts import router as posts_router
-from .routers.rag import SEARCH_RESPONSE_EXAMPLES
+from .routers.rag import ASK_RESPONSE_EXAMPLES, SEARCH_RESPONSE_EXAMPLES
 from .routers.rag import router as rag_router
 from .schemas import HealthResponse
 
@@ -34,15 +34,19 @@ app.include_router(rag_router)
 _default_openapi = app.openapi
 
 
-def openapi_with_search_examples():
+def openapi_with_rag_examples():
     schema = _default_openapi()
     # FastAPI drops nulls from inline examples when it builds the schema.
-    search_response = schema["paths"]["/api/rag/search"]["post"]["responses"]["200"]
-    search_response["content"]["application/json"]["examples"] = SEARCH_RESPONSE_EXAMPLES
+    for endpoint, examples in (
+        ("search", SEARCH_RESPONSE_EXAMPLES),
+        ("ask", ASK_RESPONSE_EXAMPLES),
+    ):
+        response = schema["paths"][f"/api/rag/{endpoint}"]["post"]["responses"]["200"]
+        response["content"]["application/json"]["examples"] = examples
     return schema
 
 
-app.openapi = openapi_with_search_examples
+app.openapi = openapi_with_rag_examples
 
 
 @app.get(

@@ -12,6 +12,8 @@ from .post_queries import list_post_rows
 from .rag_index import is_index_ready
 from .schemas import SearchResponse, SearchResultCard, SourceExcerpt
 
+MIN_SIMILARITY = 0.5
+
 
 class IndexNotReadyError(RuntimeError):
     """The vector index is not ready for the current embedding configuration."""
@@ -64,7 +66,7 @@ def score_chunks(
 
 
 @contextmanager
-def _scored_search(query: str) -> Iterator[tuple[Connection, list[ScoredChunk]]]:
+def scored_search(query: str) -> Iterator[tuple[Connection, list[ScoredChunk]]]:
     with connect_db() as conn:
         if not is_index_ready(conn):
             raise IndexNotReadyError("RAG index is not ready.")
@@ -87,7 +89,7 @@ def _scored_search(query: str) -> Iterator[tuple[Connection, list[ScoredChunk]]]
 
 
 def search_chunks(query: str) -> list[ScoredChunk]:
-    with _scored_search(query) as (_, chunks):
+    with scored_search(query) as (_, chunks):
         return chunks
 
 
@@ -113,8 +115,22 @@ def select_post_chunks(
     return [list(by_kind.values()) for by_kind in by_post.values()]
 
 
+def read_source_text(
+    conn: Connection, post_id: int, comment_id: int | None
+) -> tuple[str, str, str | None]:
+    return conn.execute(
+        """
+        SELECT posts.title, posts.content, comments.content
+        FROM posts
+        LEFT JOIN comments ON comments.post_id = posts.id AND comments.id = ?
+        WHERE posts.id = ?
+        """,
+        (comment_id, post_id),
+    ).fetchone()
+
+
 def search_posts(query: str, *, min_score: float) -> list[SearchResultCard]:
-    with _scored_search(query) as (conn, chunks):
+    with scored_search(query) as (conn, chunks):
         cards = []
         for group in select_post_chunks(chunks, min_score=min_score):
             post_id = group[0].post_id
@@ -122,15 +138,7 @@ def search_posts(query: str, *, min_score: float) -> list[SearchResultCard]:
                 (chunk.comment_id for chunk in group if chunk.comment_id is not None),
                 None,
             )
-            title, post_body, comment_body = conn.execute(
-                """
-                SELECT posts.title, posts.content, comments.content
-                FROM posts
-                LEFT JOIN comments ON comments.post_id = posts.id AND comments.id = ?
-                WHERE posts.id = ?
-                """,
-                (comment_id, post_id),
-            ).fetchone()
+            title, post_body, comment_body = read_source_text(conn, post_id, comment_id)
 
             excerpts = []
             for chunk in group:
@@ -175,7 +183,9 @@ def _search_keyword_posts(query: str) -> list[SearchResultCard]:
         return cards
 
 
-def search_with_fallback(query: str, *, min_score: float = 0.5) -> SearchResponse:
+def search_with_fallback(
+    query: str, *, min_score: float = MIN_SIMILARITY
+) -> SearchResponse:
     query = query.strip()
     if not query:
         raise ValueError("A nonblank search query is required.")

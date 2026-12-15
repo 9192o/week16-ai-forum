@@ -133,3 +133,39 @@ class SearchResponse(BaseModel):
         description="키워드 전환 사유. 의미 검색이면 null입니다."
     )
     results: list[SearchResultCard] = Field(description="최대 5개의 게시글 카드. 일치하는 글이 없으면 빈 배열입니다.")
+
+
+class AskRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)
+    ] = Field(
+        description="앞뒤 공백을 제외한 질문 1~4,000자",
+        examples=["파이썬 리스트에서 append와 extend는 어떻게 다른가요?"],
+    )
+
+
+AnswerKind = Literal["explanation", "cause", "solution", "code_example"]
+AnswerStatus = Literal["answered", "partial", "insufficient_evidence"]
+
+
+class AnswerItem(BaseModel):
+    kind: AnswerKind
+    text: NonBlank = Field(description="게시판 근거에 기반한 한국어 답변 항목")
+    excerpts: list[SourceExcerpt] = Field(min_length=1, description="원문에서 확인한 인용")
+
+
+class AskResponse(BaseModel):
+    status: AnswerStatus
+    items: list[AnswerItem]
+    message: str | None = Field(description="답하지 못한 부분이나 근거 부족 안내. 안내가 없으면 null")
+
+
+class RagErrorDetail(BaseModel):
+    code: Literal["index_preparing", "model_unavailable", "model_bad_response", "model_timeout"]
+    message: str
+
+
+class RagErrorResponse(BaseModel):
+    detail: RagErrorDetail

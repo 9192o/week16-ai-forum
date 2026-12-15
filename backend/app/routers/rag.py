@@ -1,7 +1,13 @@
-from fastapi import APIRouter
+from typing import NoReturn
 
-from ..rag_search import search_with_fallback
-from ..schemas import RequestValidationResponse, SearchRequest, SearchResponse
+from fastapi import APIRouter, HTTPException
+from openai import APIConnectionError, APIError, APITimeoutError
+
+from ..rag_answer import answer_question
+from ..rag_search import IndexNotReadyError, search_with_fallback
+from ..schemas import (
+    AskRequest, AskResponse, RagErrorResponse, RequestValidationResponse, SearchRequest, SearchResponse,
+)
 
 router = APIRouter(
     prefix="/api/rag",
@@ -112,3 +118,77 @@ SEARCH_RESPONSE_EXAMPLES = {
 )
 def search(payload: SearchRequest) -> SearchResponse:
     return search_with_fallback(payload.query)
+
+
+ASK_ERRORS = {
+    "index_preparing": (503, "검색 데이터를 준비하고 있어요. 잠시 뒤 다시 시도해 주세요."),
+    "model_unavailable": (502, "모델 서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요."),
+    "model_bad_response": (502, "모델의 응답을 처리할 수 없어요. 잠시 뒤 다시 시도해 주세요."),
+    "model_timeout": (504, "질문에 답하는 데 시간이 초과됐어요. 잠시 뒤 다시 시도해 주세요."),
+}
+
+ASK_RESPONSE_EXAMPLES = {
+    "answered": {
+        "summary": "답변과 원문 인용",
+        "value": {
+            "status": "answered",
+            "items": [{
+                "kind": "explanation",
+                "text": "append는 전달받은 값을 리스트 끝에 원소 하나로 추가합니다.",
+                "excerpts": [{
+                    "post_id": 42, "post_title": "리스트 끝에 값을 추가하는 방법", "comment_id": 17,
+                    "excerpt": "`list.append(value)`를 사용하세요.",
+                }],
+            }],
+            "message": None,
+        },
+    },
+    "insufficient_evidence": {
+        "summary": "게시판 근거 부족",
+        "value": {
+            "status": "insufficient_evidence", "items": [],
+            "message": "게시판에서 질문에 답할 근거를 찾지 못했어요.",
+        },
+    },
+}
+ASK_RESPONSE_EXAMPLES["partial"] = {
+    "summary": "질문 일부에 답변",
+    "value": {
+        "status": "partial", "items": ASK_RESPONSE_EXAMPLES["answered"]["value"]["items"],
+        "message": "extend의 동작을 확인할 수 있는 근거는 찾지 못했어요.",
+    },
+}
+
+
+def _raise_ask_error(code: str, cause: Exception) -> NoReturn:
+    status, message = ASK_ERRORS[code]
+    raise HTTPException(status_code=status, detail={"code": code, "message": message}) from cause
+
+
+@router.post(
+    "/ask",
+    summary="게시판 근거로 질문에 답변",
+    description=(
+        "질문을 의미 검색하고 게시글·댓글의 원문을 바탕으로 한국어 답변을 만듭니다. "
+        "항목별로 서버에서 확인한 인용을 반환합니다. "
+        "부분 답변과 근거 부족은 HTTP 200의 status로 구분합니다."
+    ),
+    response_description="답변 상태, 항목별 원문 인용 및 안내 메시지",
+    responses={
+        422: {"model": RequestValidationResponse, "description": "질문 입력 오류"},
+        502: {"model": RagErrorResponse, "description": "모델 연결 실패 또는 사용할 수 없는 모델 응답"},
+        503: {"model": RagErrorResponse, "description": "검색 인덱스 준비 중"},
+        504: {"model": RagErrorResponse, "description": "모델 응답 시간 초과"},
+    },
+)
+def ask(payload: AskRequest) -> AskResponse:
+    try:
+        return answer_question(payload.question)
+    except IndexNotReadyError as exc:
+        _raise_ask_error("index_preparing", exc)
+    except APITimeoutError as exc:
+        _raise_ask_error("model_timeout", exc)
+    except APIConnectionError as exc:
+        _raise_ask_error("model_unavailable", exc)
+    except (APIError, ValueError) as exc:
+        _raise_ask_error("model_bad_response", exc)
