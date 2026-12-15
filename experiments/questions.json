@@ -1,0 +1,33 @@
+{
+  "_설명": "챗봇의 근거 부족 기준값을 정하는 질문. answerable은 게시판에 답이 있는 질문과 정답 글(posts.json의 key), unanswerable은 답이 없는 질문이다. 글의 표현을 그대로 베끼지 않고 사람이 물어볼 법한 말로 썼다.",
+  "answerable": [
+    ["React로 만든 프로젝트 찾아줘", ["todoflow", "todoflow-v2", "portfolio-next", "portfolio-gatsby", "kanban-socket", "weather-dashboard", "typing-race"]],
+    ["RAG를 써 본 프로젝트 있어?", ["rag-lecture-bot", "rag-lecture-bot-2", "rag-paper-search", "rag-team-wiki"]],
+    ["백엔드 포트폴리오 추천해줘", ["spring-shop", "spring-ticketing", "nest-community", "fastapi-shortener", "django-attendance", "node-chat", "go-chat", "docker-deploy", "flask-board"]],
+    ["주문이 몰릴 때 재고가 마이너스가 되는 걸 어떻게 막았어?", ["spring-shop", "spring-ticketing"]],
+    ["여러 사람이 동시에 같은 자리를 예매하면 어떻게 돼?", ["spring-ticketing"]],
+    ["달리기 기록하는 앱 있어?", ["runlog-rn"]],
+    ["먹은 음식 칼로리 기록하는 앱", ["flutter-diet"]],
+    ["운영체제 과제에서 잠든 스레드 깨우는 방법 정리한 글", ["pintos-threads", "pintos-threads-2"]],
+    ["malloc 점수 올린 방법 알려줘", ["malloc-lab"]],
+    ["배포할 때 서버가 멈추지 않게 한 사람 있어?", ["docker-deploy"]],
+    ["로그인 토큰을 어떻게 관리했어?", ["nest-community"]],
+    ["브라우저에서 바로 할 수 있는 게임", ["jungle-runner", "typing-race"]],
+    ["정렬 알고리즘을 눈으로 볼 수 있는 사이트", ["algo-visualizer"]],
+    ["여행 계획 세워 주는 AI", ["llm-trip-agent"]]
+  ],
+  "unanswerable": [
+    "Svelte로 만든 포트폴리오 있어?",
+    "블록체인이나 NFT 프로젝트 있어?",
+    "Rust로 만든 운영체제 커널 있어?",
+    "음악 추천 서비스를 만든 사람 있어?",
+    "자율주행 시뮬레이션 프로젝트 찾아줘",
+    "쿠버네티스 클러스터를 직접 운영한 사례 있어?",
+    "얼굴 인식으로 출입을 관리하는 프로젝트",
+    "오늘 점심 메뉴 추천해줘",
+    "김치찌개 맛있게 끓이는 법",
+    "정글 입학시험은 언제야?",
+    "주식 자동 매매 프로그램 만든 사람 있어?",
+    "VR 게임 만든 프로젝트 있어?"
+  ]
+}

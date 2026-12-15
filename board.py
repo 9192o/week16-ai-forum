@@ -5,6 +5,7 @@
 라우트 안에 SQL을 두면 tool이 같은 코드를 또 짜야 하고, 둘의 결과가 달라질 수 있다.
 그래서 "게시판이 할 줄 아는 일"을 이 파일에 모으고, 화면 API와 tool이 모두 이 함수를 부른다.
 """
+import re
 import sqlite3
 from urllib.parse import urlparse
 
@@ -156,9 +157,21 @@ def _card(row: sqlite3.Row, tags: list[str]) -> dict:
     }
 
 
-def _escape_like(term: str) -> str:
-    # LIKE에서 %와 _는 와일드카드다. 사용자가 "100%"를 검색해도 글자 그대로 찾도록 이스케이프한다.
-    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+def has_term(text: str, term: str) -> bool:
+    """검색어가 글에 있는지. 영어는 낱말이 시작하는 곳에서만 찾는다.
+
+    왜: 글자가 들어 있기만 하면 찾는 방식(LIKE '%rag%')은 "RAG"를 검색할 때 chrome.sto"rag"e가 나오는 글까지 찾는다.
+        챗봇도 같은 검색을 쓰므로, 엉뚱한 글이 근거로 들어가 "RAG 프로젝트가 6개"라고 잘못 답했다.
+    - 낱말 앞부분만 쳐도 찾는다: "Reac" → React
+    - 소문자 뒤의 대문자도 낱말의 시작으로 본다: "SQL" → MySQL, "Script" → JavaScript
+    - 한글은 어디에 있든 찾는다: 낱말이 붙는 말이라("채팅서버", "웹서버") 시작만 보면 놓치는 글이 많다."""
+    if not re.match(r"[A-Za-z]", term):
+        return term.lower() in text.lower()
+    for m in re.finditer(re.escape(term), text, re.IGNORECASE):
+        before, first = text[m.start() - 1:m.start()], text[m.start()]
+        if not re.match(r"[A-Za-z]", before) or (before.islower() and first.isupper()):
+            return True
+    return False
 
 
 def search_posts(
@@ -178,19 +191,15 @@ def search_posts(
     - 기간(created_from/to)은 화면에선 안 쓰고, Agent 주간 리포트용으로 남겨 둔다.
     """
     where, params = [], []
-    tag_match = "EXISTS (SELECT 1 FROM post_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.post_id = p.id AND t.name {op} ?{esc})"
+    tag_match = "EXISTS (SELECT 1 FROM post_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.post_id = p.id AND {})"
+    conn.create_function("has_term", 2, has_term, deterministic=True)  # 위의 파이썬 함수를 SQL 안에서 쓸 수 있게 한다
 
     for term in (q or "").split():
-        like = f"%{_escape_like(term)}%"
-        where.append(
-            "(p.title LIKE ? ESCAPE '\\' OR p.body LIKE ? ESCAPE '\\' OR "
-            + tag_match.format(op="LIKE", esc=" ESCAPE '\\'")
-            + ")"
-        )
-        params += [like, like, like]
+        where.append(f"(has_term(p.title, ?) OR has_term(p.body, ?) OR {tag_match.format('has_term(t.name, ?)')})")
+        params += [term, term, term]
 
     for tag in clean_tags(tags or []):
-        where.append(tag_match.format(op="=", esc=""))
+        where.append(tag_match.format("t.name = ?"))
         params.append(tag)
 
     if created_from:
@@ -266,7 +275,26 @@ def get_post(conn: sqlite3.Connection, post_id: int) -> dict | None:
     }
 
 
+def add_thumbnails(conn: sqlite3.Connection, refs: list[dict]) -> list[dict]:
+    """참고 게시글 목록에 썸네일 주소를 붙인다(화면의 그림 카드용).
+    왜 tool 결과에 넣지 않나: tool 결과는 LLM이 읽는다. 답을 만드는 데 쓸모없는 이미지 주소까지 주면 토큰만 는다."""
+    marks = ",".join("?" * len(refs))
+    found = dict(conn.execute(f"SELECT id, thumbnail_url FROM posts WHERE id IN ({marks})", [r["id"] for r in refs]).fetchall())
+    return [{**r, "thumbnail_url": found.get(r["id"]) or ""} for r in refs]
+
+
+def get_summary(conn: sqlite3.Connection, post_id: int) -> str | None:
+    row = conn.execute("SELECT ai_summary FROM posts WHERE id = ?", (post_id,)).fetchone()
+    return row["ai_summary"] if row else None
+
+
 # ---------------------------------------------------------------- 쓰기
+
+def save_summary(conn: sqlite3.Connection, post_id: int, summary: str) -> None:
+    """AI 요약을 저장한다. 이미 있으면 새 요약으로 바꾼다. 목록·배너·상세가 모두 이 값을 보여 준다."""
+    with conn:
+        conn.execute("UPDATE posts SET ai_summary = ? WHERE id = ?", (summary, post_id))
+
 
 def create_post(conn: sqlite3.Connection, data: dict, created_at: str | None = None, likes: int = 0) -> int:
     """글 저장. 글과 태그 연결을 한 트랜잭션으로 묶어, 중간에 실패하면 반쪽짜리 글이 남지 않게 한다.
@@ -296,7 +324,7 @@ def create_post(conn: sqlite3.Connection, data: dict, created_at: str | None = N
 
 
 def add_comment(conn: sqlite3.Connection, post_id: int, data: dict, created_at: str | None = None) -> dict | None:
-    """댓글 저장. 글이 없으면 None. (4단계에서 여기서 댓글 chunk 임베딩도 갱신한다)"""
+    """댓글 저장. 글이 없으면 None. (임베딩 갱신은 app.py가 이어서 한다)"""
     if conn.execute("SELECT 1 FROM posts WHERE id = ?", (post_id,)).fetchone() is None:
         return None
     clean = validate_comment(data)

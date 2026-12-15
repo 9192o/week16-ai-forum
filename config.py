@@ -18,7 +18,10 @@ load_dotenv(BASE_DIR / ".env")
 _db_path = Path(os.getenv("DATABASE_PATH", "instance/board.db"))
 DATABASE_PATH = _db_path if _db_path.is_absolute() else BASE_DIR / _db_path
 
-# LLM·임베딩 (4단계에서 사용). 키가 없어도 1~3단계는 돌아가야 하므로 여기서는 빈 값 허용.
+# LLM·임베딩. 키가 없어도 게시판은 돌아가야 하므로 빈 값을 허용한다(AI 기능만 "쓸 수 없어요"로 답한다).
+# 답변 모델은 OpenAI 공식 문서(2026-12-15)에서 가장 저렴한 축을 골랐다. .env에 이름을 적으면 그 모델로 바뀐다.
+# 임베딩은 small이 아니라 large: 같은 질문 14개로 재 보니 정답 글이 1등으로 나온 질문이 10개에서 13개로 늘었다.
+# 모델을 바꾸면 예전 벡터와 비교할 수 없다 → python -m rag.embedder --all 로 다시 만들고, 기준값(rag/similarity.py)도 다시 정한다.
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "")
-OPENAI_EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "")
+OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL") or "gpt-6-luna"
+OPENAI_EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL") or "text-embedding-3-large"
