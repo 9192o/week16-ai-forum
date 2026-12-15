@@ -39,18 +39,23 @@ function App() {
     setNotice(message);
   }
 
+  function openPost(id: number) {
+    setNotice("");
+    setSelectedPostId(id);
+  }
+
   return (
     <main>
       <h1>AI 게시판</h1>
       <p role="status">{status}</p>
       {notice && <p role="status">{notice}</p>}
       <div hidden={creating || selectedPostId !== null}>
-        <RagPanel />
+        <RagPanel onSelectPost={openPost} />
         <button type="button" onClick={() => { setNotice(""); setCreating(true); }}>
           글쓰기
         </button>
         <PostList
-          onSelectPost={(id) => { setNotice(""); setSelectedPostId(id); }}
+          onSelectPost={openPost}
           refreshVersion={listRefreshVersion}
         />
       </div>

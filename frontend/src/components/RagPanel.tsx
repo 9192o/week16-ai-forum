@@ -11,7 +11,11 @@ const fallbackMessages = {
 const answerKinds = { explanation: "설명", cause: "원인", solution: "해결", code_example: "코드 예시" };
 const answerStatuses = { answered: "답변", partial: "부분 답변", insufficient_evidence: "근거 부족" };
 
-export function RagPanel() {
+interface RagPanelProps {
+    onSelectPost: (postId: number) => void;
+}
+
+export function RagPanel({ onSelectPost }: RagPanelProps) {
     const [asking, setAsking] = useState(false);
     const [input, setInput] = useState("");
     const [search, setSearch] = useState<SearchResponse | null>(null);
@@ -78,7 +82,11 @@ export function RagPanel() {
                         <ul>
                             {search.results.map((post) => (
                                 <li key={post.post_id}>
-                                    <h3>{post.post_title}</h3>
+                                    <h3>
+                                        <button type="button" onClick={() => onSelectPost(post.post_id)}>
+                                            {post.post_title}
+                                        </button>
+                                    </h3>
                                     {post.excerpts.map((source) => (
                                         <blockquote key={source.comment_id ?? "post"} style={{ whiteSpace: "pre-wrap" }}>
                                             <strong>{source.comment_id === null ? "본문" : "댓글"}</strong>{"\n"}
@@ -100,7 +108,10 @@ export function RagPanel() {
                             <p style={{ whiteSpace: "pre-wrap" }}>{item.text}</p>
                             {item.excerpts.map((source, sourceIndex) => (
                                 <blockquote key={sourceIndex} style={{ whiteSpace: "pre-wrap" }}>
-                                    <strong>{source.post_title}</strong>{"\n"}
+                                    <button type="button" onClick={() => onSelectPost(source.post_id)}>
+                                        {source.post_title}
+                                    </button>
+                                    {" · "}{source.comment_id === null ? "본문" : "댓글"}{"\n"}
                                     {source.excerpt}
                                 </blockquote>
                             ))}
