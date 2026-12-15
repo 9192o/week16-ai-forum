@@ -10,7 +10,7 @@ RAG_MODEL_ID = getenv("RAG_MODEL_ID", r".\EXAONE-3.5-2.4B-Instruct-Q4_K_M.gguf")
 embedding_client = OpenAI(
     base_url=EMBEDDING_MODEL_URL,
     api_key="local",
-    timeout=15.0,
+    timeout=30.0,
     max_retries=0,
 )
 
@@ -30,6 +30,16 @@ def embed_text(text: str) -> list[float]:
     )
 
     return response.data[0].embedding
+
+
+def count_embedding_tokens(text: str) -> int:
+    server_url = EMBEDDING_MODEL_URL.rstrip("/").removesuffix("/v1")
+    response = embedding_client.post(
+        f"{server_url}/tokenize",
+        cast_to=dict,
+        body={"content": text, "add_special": True},
+    )
+    return len(response["tokens"])
 
 
 def generate_answer(system_prompt: str, user_prompt: str) -> str:
