@@ -1,10 +1,11 @@
 import sqlite3
 from collections.abc import Generator
 from contextlib import closing, contextmanager
+from os import getenv
 from pathlib import Path
 
 DB_DIR = Path(__file__).resolve().parents[2] / "db"
-DATABASE_PATH = DB_DIR / "forum.sqlite3"
+DATABASE_PATH = Path(getenv("FORUM_DATABASE_PATH", str(DB_DIR / "forum.sqlite3")))
 SCHEMA_PATH = DB_DIR / "schema.sql"
 
 

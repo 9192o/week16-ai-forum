@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .db import connect_db
 from .rag_index import run_index_worker
@@ -119,3 +120,8 @@ async def validation_error_handler(
         status_code=422,
         content={"detail": detail},
     )
+
+
+frontend_dist = Path(__file__).resolve().parents[1] / "frontend_dist"
+if frontend_dist.is_dir():
+    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")

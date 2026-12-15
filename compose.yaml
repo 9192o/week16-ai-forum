@@ -1,0 +1,82 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:${FORUM_PORT:-8000}:8000"
+    environment:
+      FORUM_DATABASE_PATH: /data/forum.sqlite3
+      EMBEDDING_MODEL_URL: http://embedding:8080/v1
+      EMBEDDING_MODEL_ID: Qwen3-Embedding-4B-Q4_K_M.gguf
+      RAG_MODEL_URL: http://answer:8080/v1
+      RAG_MODEL_ID: EXAONE-3.5-2.4B-Instruct-Q4_K_M.gguf
+    volumes:
+      - forum-data:/data
+    depends_on:
+      - embedding
+      - answer
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  embedding:
+    image: &cuda-image ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:9fc5d9d600536164b454a6594d0444b5264c7fadf97950df5023e78455419f01
+    gpus: all
+    environment:
+      LLAMA_ARG_N_GPU_LAYERS: "99"
+    volumes:
+      - ./models:/models:ro
+    healthcheck: &model-health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      start_period: 180s
+      retries: 12
+    command:
+      - --model
+      - /models/Qwen3-Embedding-4B-Q4_K_M.gguf
+      - --alias
+      - Qwen3-Embedding-4B-Q4_K_M.gguf
+      - --host
+      - 0.0.0.0
+      - --embedding
+      - --pooling
+      - last
+      - --ctx-size
+      - "8192"
+      - --ubatch-size
+      - "2048"
+      - --parallel
+      - "1"
+      - --load-mode
+      - "none"
+      - --cache-ram
+      - "0"
+
+  answer:
+    image: *cuda-image
+    gpus: all
+    volumes:
+      - ./models:/models:ro
+    healthcheck: *model-health
+    command:
+      - --model
+      - /models/EXAONE-3.5-2.4B-Instruct-Q4_K_M.gguf
+      - --alias
+      - EXAONE-3.5-2.4B-Instruct-Q4_K_M.gguf
+      - --host
+      - 0.0.0.0
+      - --ctx-size
+      - "4096"
+      - --parallel
+      - "1"
+      - --load-mode
+      - "none"
+      - --cache-ram
+      - "0"
+      - --n-gpu-layers
+      - "99"
+
+volumes:
+  forum-data:

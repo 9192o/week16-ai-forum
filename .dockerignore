@@ -1,0 +1,15 @@
+.git
+.agents
+.codex
+.serena
+.env*
+models
+db/*.sqlite*
+db/*.db*
+backend/.venv
+backend/.pytest_cache
+backend/app/**/__pycache__
+backend/evaluation
+frontend/node_modules
+frontend/dist
+*.log
