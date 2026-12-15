@@ -79,3 +79,31 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .panel.placeholder { color: var(--muted); }
 .error { color: var(--danger); }
 .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+
+/* 처리 중 화면 막기 (common.js showLoading) */
+.loading-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(2px);
+}
+.loading-overlay.show { display: flex; animation: overlay-in 0.18s ease-out; }
+.loader { display: flex; align-items: flex-end; gap: 12px; height: 48px; }
+.loader span {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--accent);
+  transform-origin: 50% 100%;
+  animation: loader-bounce 1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.loader span:nth-child(2) { background: #54aeff; animation-delay: 0.14s; }
+.loader span:nth-child(3) { background: #8250df; animation-delay: 0.28s; }
+.loading-text { margin: 0; color: var(--muted); font-size: 0.95rem; letter-spacing: 0.02em; }
+@keyframes loader-bounce {
+  0%, 100% { transform: translateY(0) scale(1.25, 0.75); }   /* 바닥에서 납작하게 */
+  20%      { transform: translateY(-6px) scale(0.9, 1.12); } /* 튀어 오르며 길쭉하게 */
+  50%      { transform: translateY(-28px) scale(1, 1); }      /* 꼭대기 */
+  80%      { transform: translateY(-4px) scale(0.92, 1.1); }  /* 떨어지며 길쭉하게 */
+}
+@keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .loader span { animation-duration: 2.4s; }
+}

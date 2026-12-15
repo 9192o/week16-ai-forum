@@ -39,16 +39,19 @@
       const errorBox = document.getElementById("error");
       errorBox.textContent = "";
       try {
-        const post = await api("/api/posts", {
-          method: "POST",
-          body: {
-            title: form.title.value,
-            author: form.author.value,
-            tags: form.tags.value,
-            body: form.body.value,
-          },
-        });
-        location.href = `/post.html?id=${post.id}`;
+        // 저장 중에는 버튼을 막고 로딩 화면을 띄운다 (첫 저장은 임베딩 모델 로드로 몇 초 걸림)
+        await submitOnce(form, "저장 중…", async () => {
+          const post = await api("/api/posts", {
+            method: "POST",
+            body: {
+              title: form.title.value,
+              author: form.author.value,
+              tags: form.tags.value,
+              body: form.body.value,
+            },
+          });
+          location.href = `/post.html?id=${post.id}`;
+        }, { keepOnSuccess: true });
       } catch (e) {
         errorBox.textContent = e.message;
       }

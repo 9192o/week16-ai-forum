@@ -69,3 +69,41 @@ function renderMarkdown(target, text) {
     target.replaceChildren(el("pre", { class: "plain" }, text));
   }
 }
+
+// 처리 중 화면 막기: 반투명 흰 배경 + 화면 가운데 로딩 애니메이션
+function showLoading(message = "저장 중…") {
+  let overlay = document.getElementById("loading-overlay");
+  if (!overlay) {
+    overlay = el("div", { id: "loading-overlay", class: "loading-overlay", role: "status", "aria-live": "polite" },
+      el("div", { class: "loader", "aria-hidden": "true" }, el("span"), el("span"), el("span")),
+      el("p", { class: "loading-text" }));
+    document.body.append(overlay);
+  }
+  overlay.querySelector(".loading-text").textContent = message;
+  overlay.classList.add("show");
+}
+
+function hideLoading() {
+  document.getElementById("loading-overlay")?.classList.remove("show");
+}
+
+// 폼을 한 번만 제출: 처리 중에는 제출 버튼을 막고 로딩 화면을 띄운다.
+// keepOnSuccess: 성공 뒤 다른 페이지로 이동할 때 로딩 화면을 그대로 둔다 (깜빡임 방지)
+async function submitOnce(form, message, task, { keepOnSuccess = false } = {}) {
+  if (form.dataset.busy) return;
+  form.dataset.busy = "1";
+  const buttons = form.querySelectorAll("button[type=submit]");
+  buttons.forEach((b) => (b.disabled = true));
+  showLoading(message);
+  let ok = false;
+  try {
+    await task();
+    ok = true;
+  } finally {
+    if (!(ok && keepOnSuccess)) {
+      delete form.dataset.busy;
+      buttons.forEach((b) => (b.disabled = false));
+      hideLoading();
+    }
+  }
+}
