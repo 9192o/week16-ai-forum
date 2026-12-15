@@ -77,5 +77,11 @@ async function loadResults() {
   }
 }
 
+// 06-1 "AI 도우미에게 물어보기": 키워드가 정확히 일치하지 않아도 뜻으로 찾아 줄 수 있어서, 검색어를 질문으로 넘긴다.
+document.getElementById("ask-ai").addEventListener("click", () => {
+  const label = q || selected.join(", ");
+  chat.open({ ask: label ? `'${label}' 관련 프로젝트 있어?` : "" });
+});
+
 renderFilters();
 loadResults();

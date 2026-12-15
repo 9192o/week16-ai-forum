@@ -24,10 +24,8 @@
   --neutral-500: #757575;
   --neutral-700: #404040;
   --neutral-900: #000000;
-  --red-50: #FCEBEB;
   --red-300: #F09595;
   --red-500: #E24B4A;
-  --red-700: #A32D2D;
 
   /* --- 2단계: 의미색 (Figma Color 컬렉션) --- */
   --color-brand-primary: var(--green-500);     /* 주 버튼, 링크, 포커스 테두리, 진행 바 */
@@ -39,19 +37,18 @@
   --color-bg-subtle-hover: var(--gray-200);    /* 보조 버튼 hover */
   --color-bg-subtlest: var(--gray-50);         /* 빈 상태 안내 상자 */
   --color-bg-muted: var(--neutral-300);        /* 배너 점(꺼진 것) */
-  --color-bg-danger: var(--red-50);
   --color-text-primary: var(--neutral-900);    /* 제목·입력한 값 */
   --color-text-body: var(--neutral-700);       /* 본문·요약·날짜·작성자·댓글 내용 */
   --color-text-sub: var(--neutral-500);        /* 도움말·placeholder·댓글 날짜 */
   --color-text-disabled: var(--gray-400);      /* 꺼진 버튼 글자 */
   --color-text-inverse: var(--neutral-0);      /* 초록 바탕 위 흰 글자 */
-  --color-text-danger: var(--red-700);
+  --color-text-danger: var(--red-500);         /* 오류 문구. 빨강은 좋아요·오류·실패 모두 red-500 하나로 통일했다 */
   --color-border-subtle: var(--gray-100);      /* 입력칸·탑바 테두리 */
   --color-border-default: var(--gray-300);     /* 구분선(본문 아래·댓글 사이) */
   --color-border-control: var(--neutral-300);  /* 좋아요 버튼·필터 칩 테두리 */
   --color-border-danger: var(--red-500);
   --color-border-danger-soft: var(--red-300);
-  --color-icon-like: var(--red-500);           /* 좋아요 누른 하트. 값은 border-danger와 같지만 뜻이 달라 따로 둔다 */
+  --color-icon-like: var(--red-500);           /* 좋아요 누른 하트. 값은 danger와 같지만 뜻이 달라 이름을 따로 둔다 */
 
   /* --- 간격 (Figma Spacing 컬렉션 space/N). 이름의 숫자 = px. 디자이너와 "간격 24"처럼 같은 말로 대화하려고 숫자 이름을 썼다 --- */
   --space-4: 4px;   --space-6: 6px;   --space-8: 8px;   --space-10: 10px;  --space-12: 12px;
@@ -71,7 +68,7 @@
   /* --- 글자 크기 (Figma 글자 스타일의 크기와 같다) --- */
   --font-size-11: 11px; --font-size-12: 12px; --font-size-13: 13px; --font-size-14: 14px; --font-size-15: 15px;
   --font-size-16: 16px; --font-size-18: 18px; --font-size-20: 20px; --font-size-22: 22px; --font-size-24: 24px;
-  --font-size-32: 32px; --font-size-36: 36px; --font-size-48: 48px;
+  --font-size-32: 32px; --font-size-36: 36px;
 
   --content: 1200px;        /* 기본 본문 폭 (상세·작성). 글을 읽고 쓰는 화면이라 한 줄이 너무 길지 않게 둔다 */
   --content-wide: 1440px;   /* 카드 목록 화면(메인·검색)과 탑바의 최대 폭. 발표 화면(1920px)에서 좌우 여백이 각 240px */
@@ -204,7 +201,9 @@ a, button, input, textarea, summary { touch-action: manipulation; }
   color: var(--color-text-disabled);
   cursor: not-allowed;
 }
-.btn.is-loading { cursor: progress; }
+.btn.is-loading { cursor: progress; gap: var(--space-8); color: var(--color-text-sub); }
+.btn.is-loading img { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* ------------------------------------------------------------ 태그 칩 (Frame 1) */
 .tag-list { display: flex; flex-wrap: wrap; gap: var(--space-6); }
@@ -260,7 +259,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   .field.is-error .field__box:hover { --ring: 1px; }
 }
 
-/* AI 초안 배지 (03-1에서 사용, 초안으로 채운 칸에만) */
+/* AI 초안 배지 (초안으로 채운 칸에만) */
 .badge-ai {
   padding: 4px 12px;
   border-radius: var(--radius-sm);
@@ -355,6 +354,8 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   overflow: hidden;
   background: var(--color-bg-subtle);
 }
+/* 흰 배경 화면을 캡처한 썸네일도 흰 페이지에서 경계가 보이게 얇은 테두리를 준다 (목록·배너·상세 공통) */
+.card__thumb, .banner__thumb, .detail__thumb { border: 1px solid var(--color-border-default); }
 .card__thumb img, .thumb-img { width: 100%; height: 100%; object-fit: cover; }   /* 사진이 4:3이 아니면 가운데를 잘라 채운다 */
 
 /* 날짜 | 글쓴이 — 세로 구분선은 Figma의 가로선 SVG를 90도 돌려 쓴다 */
@@ -410,6 +411,250 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 @media (hover: hover) and (pointer: fine) {
   .ai-fab:hover { background: var(--color-brand-strong); }
 }
+
+/* 챗봇이 열려 있으면 로고 대신 X */
+.ai-fab__close, .ai-fab[aria-expanded="true"] .ai-fab__open { display: none; }
+.ai-fab[aria-expanded="true"] .ai-fab__close { display: block; }
+
+/* ------------------------------------------------------------ chatPanel */
+/* 높이를 884px로 못 박지 않고 위(탑바 아래 24px)와 아래(AI 버튼 위 16px)를 고정한다.
+   1080px 화면에서 Figma와 같은 884px이 되고, 더 작은 노트북 화면에서는 알아서 줄어든다. */
+.chat-panel {
+  position: fixed;
+  top: 84px;
+  right: 32px;
+  bottom: 112px;
+  width: min(400px, 100vw - 64px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  transform-origin: right bottom;   /* 오른쪽 아래 AI 버튼에서 나온 것처럼 보이게 */
+  animation: chat-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.chat-panel.is-restored { animation: none; }
+.chat-panel.is-closing { animation: chat-out 120ms ease forwards; }
+@keyframes chat-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes chat-out { to { opacity: 0; } }
+
+.chat-panel__header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.chat-panel__title { display: flex; align-items: center; gap: var(--space-8); font-size: var(--font-size-18); font-weight: 700; line-height: 24px; }
+.chat-panel__title img { width: 24px; height: 24px; }
+.chat-panel__actions { display: flex; align-items: center; gap: var(--space-12); }
+.chat-new, .chat-close { padding: 0; border: 0; background: none; cursor: pointer; }
+.chat-new {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtlest);
+  color: var(--color-text-sub);
+  font-size: var(--font-size-13);
+  font-weight: 500;
+  line-height: 16px;   /* 위아래 4px씩 더해 24px = 닫기 아이콘 높이. "새 대화"가 나타날 때 머리줄이 밀리지 않는다 */
+}
+.chat-close { width: 24px; height: 24px; opacity: 0.65; }
+@media (hover: hover) and (pointer: fine) {
+  .chat-new:hover { background: var(--color-bg-subtle); }
+  .chat-close:hover { opacity: 1; }
+}
+
+.chat-panel__context { flex: none; display: flex; padding: 12px 20px 0; }
+.chat-context {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-primary);
+  font-size: var(--font-size-12);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;   /* 글 제목이 길면 … */
+}
+
+/* 첫 화면 */
+.chat-empty {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;   /* 창이 낮아 넘치면 위쪽이 잘리지 않게 위부터 보여 준다 */
+  gap: var(--space-20);
+  padding: 16px 20px;
+}
+.chat-empty img { flex: none; width: 72px; height: 72px; }
+.chat-empty__guide { font-size: var(--font-size-18); font-weight: 500; }
+.chat-empty__suggest { display: flex; flex-direction: column; align-items: center; gap: var(--space-10); }
+.suggest-chip {
+  padding: 8px 14px;
+  border: 1px solid var(--color-brand-primary);
+  border-radius: 18px;
+  background: var(--color-bg-surface);
+  color: var(--color-brand-primary);
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  line-height: normal;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .suggest-chip:hover { background: var(--color-brand-subtle); }
+}
+
+/* 대화 */
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  position: relative;              /* scrollToLastQuestion의 offsetTop 기준 */
+  overflow-y: auto;
+  overscroll-behavior: contain;    /* 대화 끝까지 내려도 뒤의 페이지가 같이 스크롤되지 않게 */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: 16px 20px;
+}
+.chat-log > * { flex: none; }
+.chat-log:focus-visible { outline-offset: -2px; }
+.chat-user {
+  align-self: flex-end;
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-15);
+  overflow-wrap: anywhere;
+}
+.chat-ai {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-14);
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: #F5F5F5;             /* Figma 값 그대로 */
+}
+.chat-ai__text { font-size: var(--font-size-15); line-height: 1.5; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.chat-ai__text.is-sub { color: var(--color-text-sub); }
+.chat-part { width: 100%; display: flex; flex-direction: column; gap: var(--space-8); }
+.chat-part__title { font-size: var(--font-size-13); font-weight: 500; opacity: 0.65; }
+
+/* ------------------------------------------------------------ 사용한 tool 목록 · 실패 안내 (디자인 7-1안)
+   AI 요약, AI 검토, 챗봇이 같이 쓴다. 빨강은 느낌표와 "실패"에만 쓰고, 나머지 글자는 검정·회색으로 읽기 쉽게 둔다. */
+.steps { list-style: none; width: 100%; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.step { position: relative; display: flex; align-items: flex-start; gap: var(--space-10); padding-bottom: 14px; }
+.step:last-child { padding-bottom: 0; }
+/* 아이콘끼리 잇는 세로선 → 차례대로 이어진 일이라는 뜻 */
+.step:not(:last-child)::before { content: ""; position: absolute; left: 8px; top: 22px; bottom: 0; width: 2px; background: var(--color-border-default); }
+.step__icon { flex: none; margin-top: 2px; }
+.step.is-running .step__icon { animation: spin 900ms linear infinite; }
+.step__main { flex: 1; min-width: 0; }
+.step__line { display: flex; align-items: baseline; gap: var(--space-6); font-size: var(--font-size-15); line-height: 22px; }
+.step__label { font-weight: 500; white-space: nowrap; }
+.step__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--font-size-13); color: var(--color-text-body); }
+.step__state { margin-left: auto; font-size: var(--font-size-13); font-weight: 500; color: var(--color-text-body); white-space: nowrap; }
+/* "완료"는 회색으로 두고 "실패"만 빨강으로 한다. 잘된 일까지 색을 넣으면 정작 봐야 할 실패가 묻힌다 */
+.step.is-failed .step__label { font-weight: 700; }
+.step.is-failed .step__state { font-weight: 700; color: var(--color-text-danger); }
+.step__why { margin-top: 2px; font-size: var(--font-size-14); line-height: 1.5; color: var(--color-text-body); word-break: keep-all; overflow-wrap: anywhere; }
+
+.fail { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.fail__title { font-size: var(--font-size-22); font-weight: 700; line-height: 1.35; color: var(--color-text-primary); word-break: keep-all; }
+.fail__help { margin-top: 8px; font-size: var(--font-size-16); line-height: 1.5; color: var(--color-text-body); word-break: keep-all; overflow-wrap: anywhere; }
+.fail .steps { margin-top: 18px; }
+.fail__retry { margin-top: 18px; }   /* 색·크기는 저장 버튼과 같은 btn--primary를 그대로 쓴다 */
+.chat-ai.fail { padding: 18px; }
+.chat-ai .fail__title { font-size: var(--font-size-20); }
+
+/* 유사도 배지: 글자 + 막대 개수 + 채움 방식으로 세 단계를 구분한다 */
+.level { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border: 1px solid var(--color-brand-strong); border-radius: var(--radius-sm); background: var(--color-bg-surface); color: var(--color-brand-strong); font-size: var(--font-size-13); font-weight: 700; line-height: 1; white-space: nowrap; }
+.level--high { background: var(--color-brand-strong); color: var(--color-text-inverse); }
+.level--low { border: 1px dashed var(--color-text-sub); color: var(--color-text-body); }
+.level__bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.level__bars i { width: 3px; height: 5px; border-radius: 1px; background: currentColor; }
+.level__bars i:nth-child(2) { height: 8px; }
+.level__bars i:nth-child(3) { height: 12px; }
+.level__bars i.is-off { opacity: 0.28; }
+
+/* refPostItem (3안 썸네일 띠): 그림 카드를 옆으로 늘어놓고, 넘치면 옆으로 넘긴다 */
+.ref-posts {
+  width: 100%;
+  display: flex;
+  gap: var(--space-8);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;   /* 끝까지 넘겼을 때 브라우저가 이전 페이지로 가지 않게 */
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;            /* 마우스만 쓰는 사람도 잡고 넘길 수 있게 스크롤 막대를 숨기지 않는다 */
+  scrollbar-color: var(--color-border-control) transparent;
+  padding-bottom: 2px;
+}
+.ref-post {
+  flex: 0 0 140px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  overflow: hidden;
+  transition: border-color 150ms ease;
+}
+.ref-post:focus-visible { outline-color: var(--color-brand-strong); outline-offset: -2px; }   /* 띠가 바깥을 잘라서 초점 테두리를 안쪽에 그린다 */
+@media (hover: hover) and (pointer: fine) {
+  .ref-post:hover { border-color: var(--color-brand-strong); }
+  .ref-post:hover .ref-post__title { text-decoration: underline; text-underline-offset: 3px; }
+}
+.ref-post__thumb { flex: none; display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--color-bg-subtle); border-bottom: 1px solid var(--color-border-subtle); overflow: hidden; }
+.ref-post__body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); padding: 8px 10px 10px; }
+.ref-post__title {
+  min-height: 2.8em;                /* 제목이 한 줄이어도 두 줄 자리를 잡아, 옆 카드와 배지 높이가 맞는다 */
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;           /* 긴 제목은 두 줄까지. 전체 제목은 마우스를 올리면 보인다 */
+  overflow: hidden;
+}
+.ref-posts.is-fill .ref-post { flex: 1 1 0; min-width: 140px; }
+/* 글이 하나: 그림을 왼쪽에 둔 가로 한 줄 */
+.ref-posts.is-single .ref-post { flex: 1 1 auto; min-width: 0; flex-direction: row; align-items: center; }
+.ref-posts.is-single .ref-post__thumb { width: 96px; margin-left: 10px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-xs); }
+.ref-posts.is-single .ref-post__title { min-height: 0; }
+.ref-posts.is-single .ref-post__body { padding: 10px 12px; }
+/* 근거로 쓰지 않은 가장 가까운 글 */
+.ref-posts.is-weak .ref-post { border: 1px dashed var(--color-text-sub); background: transparent; }
+.ref-posts.is-weak .ref-post__thumb { filter: grayscale(1); }
+.ref-posts.is-weak .ref-post__title { font-weight: 400; color: var(--color-text-body); }
+.ref-posts__note { font-size: var(--font-size-13); line-height: 1.45; color: var(--color-text-body); }
+
+/* 답변 생성 중: 점 3개가 차례로 진해진다 */
+.chat-dots { display: flex; gap: var(--space-6); }
+.chat-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--color-brand-primary); animation: chat-dot 1200ms ease-in-out infinite; }
+.chat-dots span:nth-child(2) { opacity: 0.65; animation-delay: 150ms; }
+.chat-dots span:nth-child(3) { opacity: 0.35; animation-delay: 300ms; }
+@keyframes chat-dot { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+
+.chat-more { flex: none; display: flex; flex-wrap: wrap; gap: var(--space-8); padding: 8px 20px 12px; }
+/* 노트북처럼 낮은 화면: 추천 질문이 두 줄이면 답변 볼 자리가 거의 없어서, 한 줄로 두고 옆으로 넘긴다 */
+@media (max-height: 800px) {
+  .chat-more { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .chat-more .suggest-chip { flex: none; }
+}
+.chat-form { flex: none; display: flex; align-items: center; gap: var(--space-8); padding: 12px 20px 20px; border-top: 1px solid var(--color-border-subtle); }
+.chat-form__input { flex: 1; min-width: 0; padding: 12px 14px; font-size: var(--font-size-15); }
 
 /* ------------------------------------------------------------ 상태 문구 */
 .state-msg { padding: 64px 24px; text-align: center; color: var(--color-text-sub); font-size: var(--font-size-16); }
@@ -576,7 +821,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 }
 .detail__actions { display: flex; align-items: center; gap: var(--space-12); }
 .detail__info { display: flex; flex-direction: column; gap: var(--space-14); }
-.detail__title { font-size: var(--font-size-48); font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.detail__title { font-size: var(--font-size-36); font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 .detail__writer { display: flex; flex-direction: column; gap: var(--space-12); padding-top: 34px; }
 .detail__author { font-size: var(--font-size-24); }
 .detail__date { font-size: var(--font-size-14); color: var(--color-text-body); }
@@ -629,30 +874,13 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   border: 1px solid var(--color-brand-primary);
   border-radius: var(--radius-lg);
 }
-/* 열 때: 버튼 쪽(위)에서 4px 내려오며 나타난다(200ms). 닫을 때: 120ms 흐려진 뒤 숨김(JS가 animationend에 hidden).
-   닫는 쪽을 더 짧게 — 사용자가 이미 다 읽고 닫는 거라 빨리 치워 주는 게 낫다. */
-.ai-box { animation: ai-box-in 200ms cubic-bezier(0.22, 1, 0.36, 1); }
-.ai-box.is-closing { animation: ai-box-out 120ms ease forwards; }
-@keyframes ai-box-in { from { opacity: 0; transform: translateY(-4px); } }
-@keyframes ai-box-out { to { opacity: 0; } }
-.ai-box__text.is-empty { color: var(--color-text-sub); }
-.ai-box__head { display: flex; align-items: center; justify-content: space-between; }
+.ai-box__text.is-sub { color: var(--color-text-sub); }
+.ai-box.fail { gap: 0; padding: 26px; background: var(--color-bg-surface); border-color: var(--color-border-default); }
+.ai-box__note { font-size: var(--font-size-14); line-height: 1.5; color: var(--color-text-sub); }   /* 다시 요약하다 실패했을 때 */
 .ai-box__title { font-size: var(--font-size-18); font-weight: 700; color: var(--color-brand-primary); }
 .ai-box__text { font-size: var(--font-size-16); line-height: 1.5; }
-
-/* toolChip — 쉬운 이름 + 원래 tool 이름(작게) */
-.tool-list { display: flex; flex-wrap: wrap; gap: var(--space-6); }
-.tool-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-subtle);
-  white-space: nowrap;
-}
-.tool-chip__label { font-size: var(--font-size-12); font-weight: 500; opacity: 0.8; }
-.tool-chip__name { font-size: var(--font-size-11); color: var(--color-text-sub); }
+/* 요약(내용)과 진행 내역(어떤 tool을 썼는지)을 나누는 선. 실패 상자는 요약이 없으므로 긋지 않는다 */
+.ai-box:not(.fail) .steps { margin-top: var(--space-4); padding-top: var(--space-16); border-top: 1px solid var(--color-border-default); }
 
 /* 댓글 */
 .comment-form { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-24); }
@@ -701,6 +929,11 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .link-group { display: flex; flex-direction: column; gap: var(--space-8); }
 .link-row { display: flex; align-items: flex-end; gap: var(--space-8); }
 .link-row .field { flex: 1; }
+/* 초안을 채운 뒤의 안내 (Figma 03-1 aiDraftNotice) */
+.draft-notice { padding: 10px 14px; border-radius: var(--radius-md); background: var(--color-brand-subtle); color: var(--color-brand-strong); font-size: var(--font-size-14); font-weight: 500; word-break: keep-all; }
+.thumb-group { display: flex; flex-direction: column; gap: var(--space-12); }
+.thumb-preview { display: flex; flex-direction: column; gap: var(--space-8); }
+.thumb-preview .skeleton { width: 100%; height: 100%; border-radius: 0; }
 .link-row__btn { padding-bottom: 5px; }          /* 입력 박스와 버튼의 세로 가운데를 맞춘다 */
 .write__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); }
 .write__actions-right { display: flex; align-items: center; gap: var(--space-12); }
@@ -722,6 +955,27 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .review-panel__title { font-size: var(--font-size-20); font-weight: 700; color: var(--color-brand-primary); }
 .review-panel__text { font-size: var(--font-size-15); line-height: 1.5; }
 .review-panel__checks { display: flex; flex-direction: column; gap: var(--space-8); font-size: var(--font-size-14); color: var(--color-text-sub); }
+.review-panel__loading { font-size: var(--font-size-15); font-weight: 500; color: var(--color-text-sub); }
+
+/* 검토 결과의 한 묶음: 작은 제목 + 내용 */
+.review-part { display: flex; flex-direction: column; gap: var(--space-10); }
+.review-part__label { font-size: var(--font-size-15); font-weight: 500; opacity: 0.65; }
+.review-part__verdict { font-size: var(--font-size-18); font-weight: 700; }
+.review-part__text { font-size: var(--font-size-16); line-height: 1.5; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.review-part__box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  font-size: var(--font-size-16);
+  font-weight: 500;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.review-fail { padding: 26px; border-radius: var(--radius-lg); background: var(--color-bg-surface); }
+
+/* 로딩 자리 표시. 멈춘 화면으로 보이지 않게 천천히 옅어졌다 돌아온다 */
+.skeleton { max-width: 100%; border-radius: var(--radius-sm); background: #E6E7E8; animation: skeleton 1600ms ease-in-out infinite; }
+@keyframes skeleton { 50% { opacity: 0.5; } }
 
 /* ============================================================ 06 검색 */
 .search { display: flex; flex-direction: column; align-items: center; gap: var(--space-100); }
@@ -776,6 +1030,6 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
    OS에서 "동작 줄이기"를 켠 사용자: 위치·크기가 움직이는 효과(튀어나옴·내려옴·올라옴)는 끈다.
    색이 바뀌는 피드백(hover 색, 새 댓글 강조색)은 움직임이 아니라서 남긴다. */
 @media (prefers-reduced-motion: reduce) {
-  .tag-input__chip.is-entering, #like-icon.is-popping, .ai-box, .ai-box.is-closing { animation: none; }
+  .tag-input__chip.is-entering, #like-icon.is-popping, .chat-panel, .chat-dots span, .skeleton, .btn.is-loading img, .step.is-running .step__icon { animation: none; }
   .comment.is-new { animation: none; }   /* 올라오는 움직임만 끄고, 배경 강조(::before)는 그대로 둔다 */
 }

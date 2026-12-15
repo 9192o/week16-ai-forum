@@ -21,19 +21,10 @@
     </div>
   </div>
 
-  {# AI 요약: 버튼 + 요약 박스. 8단계에서 summarize_post 생성·로딩(02-1)·실패(02-2) 상태를 붙인다 #}
+  {# AI 요약: 다시 요약 버튼 + 요약 박스(aiSummaryBox). 박스 안은 detail.js가 loading / result / error로 그린다 #}
   <section class="ai-summary">
-    <button class="btn btn--primary" type="button" id="summary-btn" aria-expanded="false" aria-controls="summary-box">AI 요약</button>
-    <div class="ai-box" id="summary-box" hidden>
-      <div class="ai-box__head">
-        <p class="ai-box__title">AI 요약</p>
-        <div class="tool-list" id="summary-tools">
-          <span class="tool-chip"><span class="tool-chip__label">게시글 요약</span><span class="tool-chip__name">summarize_post</span></span>
-          <span class="tool-chip"><span class="tool-chip__label">상세 조회</span><span class="tool-chip__name">get_post</span></span>
-        </div>
-      </div>
-      <p class="ai-box__text" id="summary-text"></p>
-    </div>
+    <button class="btn btn--primary" type="button" id="summary-btn">AI 요약</button>
+    <div class="ai-box" id="summary-box" aria-live="polite" hidden></div>
   </section>
 
   <div class="detail__body" id="body"></div>

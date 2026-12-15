@@ -23,6 +23,7 @@ function updateCommentCount() {
 async function load() {
   const { post } = await api(`/api/posts/${postId}`);
   document.title = `${post.title} · 정글 포트폴리오`;
+  chat.setPostTitle(post.title);
   $("thumb").innerHTML = thumbImg(post.thumbnail_url);
   $("link").href = post.link_url;
   $("title").textContent = post.title;
@@ -35,32 +36,68 @@ async function load() {
   updateCommentCount();
   renderLike(post.likes, likedStore.has(postId));
   $("detail").setAttribute("aria-busy", "false");
+  showSummary();
 }
 
 // ---------------------------------------------------------------- AI 요약
-// 저장할 때 만들어 둔 요약을 펼치기만 한다(결정사항 1장). 요약이 없을 때 새로 만드는 건 8단계.
-// 열 때: 버튼 바로 아래에서 살짝 내려오며 나타난다(CSS .ai-box 애니메이션) → "버튼이 이걸 열었다"는 연결.
-// 닫을 때: 짧게 흐려진 뒤 숨긴다. 여는 것만 움직이고 닫는 건 툭 사라지면 어색해서 짝을 맞췄다.
+// 글을 열면 요약이 저절로 보인다. 저장할 때 만들어 둔 요약을 쓰고, 없을 때만 새로 만든다.
+// 버튼은 "다시 만들기" 하나만 한다: 실패했을 때의 다시 시도와, 요약이 마음에 안 들 때의 재요약이 사용자에게는 같은 일이다.
 let summaryText = "";
-$("summary-btn").addEventListener("click", () => {
-  const box = $("summary-box");
-  const opening = box.hidden;
-  if (opening) {
-    // 요약이 아직 없으면(지금 seed 글 전부) 눌러도 아무 반응이 없던 문제 → 없다는 사실을 박스 안에 알려 준다.
-    // 8단계: 여기서 /api/posts/<id>/summary를 호출해 만들고, 그동안 로딩 상태(02-1)를 보여 준다.
-    $("summary-text").textContent = summaryText || "아직 이 글의 AI 요약이 없어요.";
-    $("summary-text").classList.toggle("is-empty", !summaryText);
-    $("summary-tools").hidden = !summaryText; // 요약을 만들지 않았으니 "사용한 tool" 표시도 숨긴다
-    box.classList.remove("is-closing");
-    box.hidden = false;
-  } else if (reducedMotion()) {
-    box.hidden = true;
-  } else {
-    box.classList.add("is-closing");
-    box.addEventListener("animationend", () => { box.hidden = true; box.classList.remove("is-closing"); }, { once: true });
+const summaryBox = $("summary-box");
+const summaryBtn = $("summary-btn");
+const SUMMARY_TOOL = { name: "summarize_post", status: "ok" };
+
+/** 요약 박스를 그린다 (로딩·결과). note: 글 아래에 붙이는 안내 */
+function renderSummary(text, { tools = [SUMMARY_TOOL], loading = false, note = "" } = {}) {
+  summaryBox.classList.remove("fail");
+  summaryBox.innerHTML = `<p class="ai-box__title">AI 요약</p>
+    <p class="ai-box__text${loading ? " is-sub" : ""}">${esc(text)}</p>`
+    + (loading ? `<div class="skeleton" style="height:16px"></div><div class="skeleton" style="height:16px;width:640px"></div>` : "")
+    + (note ? `<p class="ai-box__note">${esc(note)}</p>` : "")
+    + toolStepsHTML(tools);
+}
+
+function renderSummaryFail(err) {
+  summaryBox.classList.add("fail");
+  // 다시 시도 버튼은 넣지 않는다. 바로 위의 "AI 다시 요약"이 같은 일을 한다.
+  summaryBox.innerHTML = failHTML(err, { fallback: "요약을 만들지 못했어요", help: "글은 그대로예요. 위의 ‘AI 다시 요약’ 버튼을 누르면 다시 만들어요." });
+}
+
+/** 요약을 만든다. again: 이미 있어도 새로 만든다(버튼을 눌렀을 때) */
+async function createSummary({ again = false } = {}) {
+  summaryBtn.disabled = true; // 두 번 눌러도 한 번만 만든다(중복 호출 = 비용)
+  summaryBtn.classList.add("is-loading");
+  summaryBtn.innerHTML = `<img src="${IMG("spinner.svg")}" width="16" height="16" alt="">요약 중…`;
+  renderSummary("게시글을 요약하고 있어요…", { loading: true, tools: [{ ...SUMMARY_TOOL, status: "running" }] });
+  // 로딩은 0.2초 뒤에 편다. 글을 열자마자 금방 끝나면 박스가 번쩍였다 바뀌는 걸 보지 않아도 된다.
+  const timer = setTimeout(() => { summaryBox.hidden = false; }, 200);
+  try {
+    const data = await api(`/api/posts/${postId}/summary`, { method: "POST", body: { again } });
+    summaryText = data.summary;
+    renderSummary(summaryText);
+  } catch (err) {
+    const tools = err.usedTools.length ? err.usedTools : [{ ...SUMMARY_TOOL, status: "failed", reason: err.message }];
+    // 다시 요약하다 실패했다면 예전 요약은 멀쩡하다. 지우지 않고 그대로 보여 주면서 이유만 덧붙인다.
+    if (summaryText) renderSummary(summaryText, { tools, note: "다시 요약하지 못해서 예전 요약을 보여 드려요." });
+    else renderSummaryFail({ message: err.message, used_tools: tools });
   }
-  $("summary-btn").setAttribute("aria-expanded", String(opening));
-});
+  clearTimeout(timer);
+  summaryBox.hidden = false; // 성공이든 실패든 펼쳐 둔다. 조용히 숨기면 "왜 요약이 안 보이지?"를 알 수 없다
+  summaryBtn.disabled = false;
+  summaryBtn.classList.remove("is-loading");
+  summaryBtn.textContent = "AI 다시 요약";
+}
+
+/** 글을 다 불러온 뒤 load()가 한 번 부른다. */
+function showSummary() {
+  if (!summaryText) { createSummary(); return; }
+  renderSummary(summaryText);
+  summaryBox.hidden = false;
+  summaryBtn.textContent = "AI 다시 요약";
+}
+
+// 보이는 요약이 있을 때만 again을 보낸다. 실패한 뒤의 재시도라면, 그사이 뒤에서 만들어진 요약을 그대로 받는 게 빠르고 싸다.
+summaryBtn.addEventListener("click", () => createSummary({ again: Boolean(summaryText) }));
 
 // ---------------------------------------------------------------- 좋아요
 let likePending = false;

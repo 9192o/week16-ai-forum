@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-{# data-page·data-post-id: 6단계 챗봇이 "지금 어느 화면인지"(페이지 맥락)를 Agent에 넘길 때 읽는다 #}
+{# data-page·data-post-id: 챗봇이 "지금 어느 화면인지"(페이지 맥락)를 Agent에 넘길 때 읽는다 #}
 <body data-page="{{ page }}"{% if post_id %} data-post-id="{{ post_id }}"{% endif %}>
   {# 키보드 사용자가 Tab 한 번으로 탑바를 건너뛰고 본문으로 가는 링크. 평소엔 숨어 있다가 포커스되면 보인다 #}
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -37,13 +37,40 @@
     {% block content %}{% endblock %}
   </main>
 
-  {# aiFab — 6단계에서 챗봇 패널을 연결한다 #}
-  <button class="ai-fab" type="button" aria-label="AI 도우미 열기">
-    <img src="{{ url_for('static', filename='img/ai-mark.svg') }}" width="44" height="44" alt="">
+  {# chatPanel — 모든 화면이 같이 쓴다. 내용은 chat.js가 채운다.
+     dialog지만 modal은 아니다: 챗봇을 열어 둔 채로 뒤의 글을 읽고 누를 수 있어야 한다 #}
+  <section class="chat-panel" id="chat-panel" role="dialog" aria-label="AI 도우미" hidden>
+    <header class="chat-panel__header">
+      <p class="chat-panel__title"><img src="{{ url_for('static', filename='img/ai-mark-green.svg') }}" width="24" height="24" alt="">AI 도우미</p>
+      <div class="chat-panel__actions">
+        <button class="chat-new" id="chat-new" type="button" hidden>새 대화</button>
+        <button class="chat-close" id="chat-close" type="button" aria-label="닫기"><img src="{{ url_for('static', filename='img/icon-close.svg') }}" width="24" height="24" alt=""></button>
+      </div>
+    </header>
+    <div class="chat-panel__context"><span class="chat-context" id="chat-context"></span></div>
+    <div class="chat-empty" id="chat-empty">
+      <img src="{{ url_for('static', filename='img/ai-mark-green.svg') }}" width="72" height="72" alt="">
+      <p class="chat-empty__guide" id="chat-guide"></p>
+      <div class="chat-empty__suggest" id="chat-suggest"></div>
+    </div>
+    {# role="log" + aria-live: 새 답변이 붙으면 스크린 리더가 읽어 준다 #}
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite" tabindex="0" aria-label="대화 내용" hidden></div>
+    <div class="chat-more" id="chat-more" hidden></div>
+    <form class="chat-form" id="chat-form">
+      <input class="field__box chat-form__input" id="chat-input" name="request" type="text" maxlength="500" placeholder="질문을 입력하세요" aria-label="질문" autocomplete="off">
+      <button class="btn btn--primary" id="chat-send" type="submit">전송</button>
+    </form>
+  </section>
+
+  {# aiFab — 닫혀 있으면 로고, 열려 있으면 X (CSS가 aria-expanded를 보고 바꾼다) #}
+  <button class="ai-fab" id="ai-fab" type="button" aria-label="AI 도우미 열기" aria-expanded="false" aria-controls="chat-panel">
+    <img class="ai-fab__open" src="{{ url_for('static', filename='img/ai-mark.svg') }}" width="44" height="44" alt="">
+    <img class="ai-fab__close" src="{{ url_for('static', filename='img/icon-close-white.svg') }}" width="36" height="36" alt="">
   </button>
 
   <script>window.STATIC = "{{ url_for('static', filename='') }}";</script>
   <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
