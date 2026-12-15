@@ -103,7 +103,9 @@ class PostDetail(PostSummary):
 class SourceExcerpt(BaseModel):
     post_id: int
     post_title: str
-    comment_id: int | None = Field(description="게시글 본문이면 null, 댓글이면 해당 댓글 ID")
+    comment_id: int | None = Field(
+        description="게시글 본문이면 null, 댓글이면 해당 댓글 ID"
+    )
     excerpt: str = Field(description="해당 게시글 또는 댓글의 원문에서 잘라 낸 텍스트")
 
 
@@ -129,10 +131,12 @@ class SearchRequest(BaseModel):
 
 class SearchResponse(BaseModel):
     mode: Literal["semantic", "keyword"] = Field(description="실제로 실행된 검색 방식")
-    fallback_reason: Literal["index_preparing", "model_unavailable", "model_timeout"] | None = Field(
-        description="키워드 전환 사유. 의미 검색이면 null입니다."
+    fallback_reason: (
+        Literal["index_preparing", "model_unavailable", "model_timeout"] | None
+    ) = Field(description="키워드 전환 사유. 의미 검색이면 null입니다.")
+    results: list[SearchResultCard] = Field(
+        description="최대 5개의 게시글 카드. 일치하는 글이 없으면 빈 배열입니다."
     )
-    results: list[SearchResultCard] = Field(description="최대 5개의 게시글 카드. 일치하는 글이 없으면 빈 배열입니다.")
 
 
 class AskRequest(BaseModel):
@@ -142,7 +146,7 @@ class AskRequest(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)
     ] = Field(
         description="앞뒤 공백을 제외한 질문 1~4,000자",
-        examples=["파이썬 리스트에서 append와 extend는 어떻게 다른가요?"],
+        examples=["tuple은 어떻게 list에 append 하나요?"],
     )
 
 
@@ -151,20 +155,34 @@ AnswerStatus = Literal["answered", "partial", "insufficient_evidence"]
 
 
 class AnswerItem(BaseModel):
-    kind: AnswerKind
+    kind: AnswerKind = Field(
+        description="설명(explanation), 원인(cause), 해결(solution), 코드 예시(code_example)"
+    )
     text: NonBlank = Field(description="게시판 근거에 기반한 한국어 답변 항목")
-    excerpts: list[SourceExcerpt] = Field(min_length=1, description="원문에서 확인한 인용")
+    excerpts: list[SourceExcerpt] = Field(
+        min_length=1, description="원문에서 확인한 인용"
+    )
 
 
 class AskResponse(BaseModel):
-    status: AnswerStatus
-    items: list[AnswerItem]
-    message: str | None = Field(description="답하지 못한 부분이나 근거 부족 안내. 안내가 없으면 null")
+    status: AnswerStatus = Field(
+        description="답변(answered), 부분 답변(partial), 근거 부족(insufficient_evidence)"
+    )
+    items: list[AnswerItem] = Field(
+        description="원문 인용이 확인된 답변 항목. 근거 부족이면 빈 배열."
+    )
+    message: str | None = Field(
+        description="답하지 못한 부분이나 근거 부족 안내. 안내가 없으면 null"
+    )
 
 
 class RagErrorDetail(BaseModel):
-    code: Literal["index_preparing", "model_unavailable", "model_bad_response", "model_timeout"]
-    message: str
+    code: Literal[
+        "index_preparing", "model_unavailable", "model_bad_response", "model_timeout"
+    ] = Field(
+        description="클라이언트가 준비 중, 모델 연결 실패, 잘못된 모델 응답, 시간 초과를 구분하는 코드"
+    )
+    message: str = Field(description="사용자에게 표시할 한국어 안내")
 
 
 class RagErrorResponse(BaseModel):

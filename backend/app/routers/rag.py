@@ -1,12 +1,17 @@
-from typing import NoReturn
+from typing import Annotated, NoReturn
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Body, HTTPException
 from openai import APIConnectionError, APIError, APITimeoutError
 
 from ..rag_answer import answer_question
 from ..rag_search import IndexNotReadyError, search_with_fallback
 from ..schemas import (
-    AskRequest, AskResponse, RagErrorResponse, RequestValidationResponse, SearchRequest, SearchResponse,
+    AskRequest,
+    AskResponse,
+    RagErrorResponse,
+    RequestValidationResponse,
+    SearchRequest,
+    SearchResponse,
 )
 
 router = APIRouter(
@@ -58,7 +63,11 @@ SEARCH_RESPONSE_EXAMPLES = {
     },
     "model_unavailable": {
         "summary": "키워드 검색 · 임베딩 서버 연결 실패",
-        "value": {"mode": "keyword", "fallback_reason": "model_unavailable", "results": []},
+        "value": {
+            "mode": "keyword",
+            "fallback_reason": "model_unavailable",
+            "results": [],
+        },
     },
     "model_timeout": {
         "summary": "키워드 검색 · 임베딩 응답 시간 초과",
@@ -121,10 +130,22 @@ def search(payload: SearchRequest) -> SearchResponse:
 
 
 ASK_ERRORS = {
-    "index_preparing": (503, "검색 데이터를 준비하고 있어요. 잠시 뒤 다시 시도해 주세요."),
-    "model_unavailable": (502, "모델 서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요."),
-    "model_bad_response": (502, "모델의 응답을 처리할 수 없어요. 잠시 뒤 다시 시도해 주세요."),
-    "model_timeout": (504, "질문에 답하는 데 시간이 초과됐어요. 잠시 뒤 다시 시도해 주세요."),
+    "index_preparing": (
+        503,
+        "검색 데이터를 준비하고 있어요. 잠시 뒤 다시 시도해 주세요.",
+    ),
+    "model_unavailable": (
+        502,
+        "모델 서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요.",
+    ),
+    "model_bad_response": (
+        502,
+        "모델의 응답을 처리할 수 없어요. 잠시 뒤 다시 시도해 주세요.",
+    ),
+    "model_timeout": (
+        504,
+        "질문에 답하는 데 시간이 초과됐어요. 잠시 뒤 다시 시도해 주세요.",
+    ),
 }
 
 ASK_RESPONSE_EXAMPLES = {
@@ -132,21 +153,28 @@ ASK_RESPONSE_EXAMPLES = {
         "summary": "답변과 원문 인용",
         "value": {
             "status": "answered",
-            "items": [{
-                "kind": "explanation",
-                "text": "append는 전달받은 값을 리스트 끝에 원소 하나로 추가합니다.",
-                "excerpts": [{
-                    "post_id": 42, "post_title": "리스트 끝에 값을 추가하는 방법", "comment_id": 17,
-                    "excerpt": "`list.append(value)`를 사용하세요.",
-                }],
-            }],
+            "items": [
+                {
+                    "kind": "explanation",
+                    "text": "튜플 자체를 append의 인자로 전달하면 리스트에 원소 하나로 추가됩니다.",
+                    "excerpts": [
+                        {
+                            "post_id": 250,
+                            "post_title": "tuple은 어떻게 list에 append 하나요?",
+                            "comment_id": 250,
+                            "excerpt": "그냥 append 파라미터에 tuple을 넣으면됩니다\nlist.append(tuple)",
+                        }
+                    ],
+                }
+            ],
             "message": None,
         },
     },
     "insufficient_evidence": {
         "summary": "게시판 근거 부족",
         "value": {
-            "status": "insufficient_evidence", "items": [],
+            "status": "insufficient_evidence",
+            "items": [],
             "message": "게시판에서 질문에 답할 근거를 찾지 못했어요.",
         },
     },
@@ -154,34 +182,129 @@ ASK_RESPONSE_EXAMPLES = {
 ASK_RESPONSE_EXAMPLES["partial"] = {
     "summary": "질문 일부에 답변",
     "value": {
-        "status": "partial", "items": ASK_RESPONSE_EXAMPLES["answered"]["value"]["items"],
-        "message": "extend의 동작을 확인할 수 있는 근거는 찾지 못했어요.",
+        "status": "partial",
+        "items": ASK_RESPONSE_EXAMPLES["answered"]["value"]["items"],
+        "message": "서울의 내일 날씨를 확인할 수 있는 근거는 찾지 못했어요.",
+    },
+}
+
+ASK_REQUEST_EXAMPLES = {
+    "answered": {
+        "summary": "게시판에서 답할 수 있는 질문",
+        "value": {"question": "tuple은 어떻게 list에 append 하나요?"},
+    },
+    "partial": {
+        "summary": "게시판 범위 안과 밖의 내용을 함께 질문",
+        "value": {
+            "question": "파이썬 리스트에 튜플 하나를 추가하는 방법과 서울의 내일 날씨를 각각 알려줘."
+        },
+    },
+    "insufficient_evidence": {
+        "summary": "게시판 범위 밖 질문",
+        "value": {"question": "서울의 내일 날씨는 어떤가요?"},
+    },
+}
+
+ASK_VALIDATION_EXAMPLES = {
+    "missing": {
+        "summary": "question 필드 누락",
+        "value": {
+            "detail": [
+                {
+                    "loc": ["body", "question"],
+                    "msg": "Field required",
+                    "type": "missing",
+                }
+            ]
+        },
+    },
+    "blank": {
+        "summary": "공백 제거 후 빈 질문",
+        "value": {
+            "detail": [
+                {
+                    "loc": ["body", "question"],
+                    "msg": "String should have at least 1 character",
+                    "type": "string_too_short",
+                }
+            ]
+        },
+    },
+    "too_long": {
+        "summary": "질문 길이가 4,000자를 초과함",
+        "value": {
+            "detail": [
+                {
+                    "loc": ["body", "question"],
+                    "msg": "String should have at most 4000 characters",
+                    "type": "string_too_long",
+                }
+            ]
+        },
+    },
+    "extra_field": {
+        "summary": "요청에 tag 필드를 추가함",
+        "value": {
+            "detail": [
+                {
+                    "loc": ["body", "tag"],
+                    "msg": "Extra inputs are not permitted",
+                    "type": "extra_forbidden",
+                }
+            ]
+        },
     },
 }
 
 
+def _ask_error_docs(status: int, description: str) -> dict:
+    examples = {
+        code: {
+            "summary": message,
+            "value": {"detail": {"code": code, "message": message}},
+        }
+        for code, (error_status, message) in ASK_ERRORS.items()
+        if error_status == status
+    }
+    return {
+        "model": RagErrorResponse,
+        "description": description,
+        "content": {"application/json": {"examples": examples}},
+    }
+
+
 def _raise_ask_error(code: str, cause: Exception) -> NoReturn:
     status, message = ASK_ERRORS[code]
-    raise HTTPException(status_code=status, detail={"code": code, "message": message}) from cause
+    raise HTTPException(
+        status_code=status, detail={"code": code, "message": message}
+    ) from cause
 
 
 @router.post(
     "/ask",
     summary="게시판 근거로 질문에 답변",
     description=(
-        "질문을 의미 검색하고 게시글·댓글의 원문을 바탕으로 한국어 답변을 만듭니다. "
-        "항목별로 서버에서 확인한 인용을 반환합니다. "
-        "부분 답변과 근거 부족은 HTTP 200의 status로 구분합니다."
+        "question의 앞뒤 공백을 제거한 뒤 1~4,000자인지 검사합니다. "
+        "게시글·댓글 청크를 의미 검색하고, 원문을 바탕으로 한국어 답변과 항목별 인용을 반환합니다. "
+        "완전한 답변은 answered, 부분 답변은 partial, 근거 부족은 insufficient_evidence로 "
+        "표시하며 세 상태 모두 HTTP 200입니다. "
+        "인덱스 준비 중이거나 모델 서버에 문제가 생기면 detail.code가 포함된 오류 응답을 반환합니다."
     ),
     response_description="답변 상태, 항목별 원문 인용 및 안내 메시지",
     responses={
-        422: {"model": RequestValidationResponse, "description": "질문 입력 오류"},
-        502: {"model": RagErrorResponse, "description": "모델 연결 실패 또는 사용할 수 없는 모델 응답"},
-        503: {"model": RagErrorResponse, "description": "검색 인덱스 준비 중"},
-        504: {"model": RagErrorResponse, "description": "모델 응답 시간 초과"},
+        422: {
+            "model": RequestValidationResponse,
+            "description": "질문 누락, 빈 질문, 길이 초과, 잘못된 타입 또는 추가 필드",
+            "content": {"application/json": {"examples": ASK_VALIDATION_EXAMPLES}},
+        },
+        502: _ask_error_docs(502, "모델 연결 실패 또는 사용할 수 없는 모델 응답"),
+        503: _ask_error_docs(503, "검색 인덱스 준비 중"),
+        504: _ask_error_docs(504, "모델 응답 시간 초과"),
     },
 )
-def ask(payload: AskRequest) -> AskResponse:
+def ask(
+    payload: Annotated[AskRequest, Body(openapi_examples=ASK_REQUEST_EXAMPLES)],
+) -> AskResponse:
     try:
         return answer_question(payload.question)
     except IndexNotReadyError as exc:

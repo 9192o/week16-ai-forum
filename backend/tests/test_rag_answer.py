@@ -8,7 +8,7 @@ from openai import APIConnectionError, APITimeoutError
 
 from app import db, rag_answer, rag_index, rag_search
 from app.main import app
-from app.schemas import AskResponse
+from app.schemas import AskRequest, AskResponse, RagErrorResponse
 
 
 @pytest.fixture
@@ -137,10 +137,16 @@ def test_ask_errors_have_no_keyword_fallback(answer_db, monkeypatch, fault, code
         return "{"
 
     monkeypatch.setattr(rag_answer, "generate_answer", generate)
-    response = TestClient(app).post("/api/rag/ask", json={"question": "리스트"})
+    client = TestClient(app)
+    response = client.post("/api/rag/ask", json={"question": "리스트"})
     assert response.status_code == expected
     detail = response.json()["detail"]
     assert detail["code"] == code and detail["message"]
+    operation = client.get("/openapi.json").json()["paths"]["/api/rag/ask"]["post"]
+    content = operation["responses"][str(expected)]["content"]["application/json"]
+    assert content["schema"] == {"$ref": "#/components/schemas/RagErrorResponse"}
+    documented = RagErrorResponse.model_validate(content["examples"][code]["value"])
+    assert response.json() == documented.model_dump()
 
 
 def test_ask_input_and_openapi_and_empty_index(answer_db, monkeypatch):
@@ -151,8 +157,13 @@ def test_ask_input_and_openapi_and_empty_index(answer_db, monkeypatch):
 
     monkeypatch.setattr(rag_answer, "generate_answer", no_generation)
     client = TestClient(app)
-    for payload in ({}, {"question": "   "}, {"question": 1}, {"question": "x" * 4001},
-                    {"question": "리스트", "tag": "python"}):
+    invalid_payloads = {
+        "missing": {},
+        "blank": {"question": "   "},
+        "too_long": {"question": "x" * 4001},
+        "extra_field": {"question": "리스트", "tag": "python"},
+    }
+    for payload in [*invalid_payloads.values(), {"question": 1}]:
         response = client.post("/api/rag/ask", json=payload)
         assert response.status_code == 422
         assert set(response.json()["detail"][0]) == {"loc", "msg", "type"}
@@ -160,10 +171,24 @@ def test_ask_input_and_openapi_and_empty_index(answer_db, monkeypatch):
     assert response.status_code == 200
     assert response.json()["status"] == "insufficient_evidence"
 
+    assert client.get("/docs").status_code == 200
     schema = client.get("/openapi.json").json()
     assert schema["components"]["schemas"]["AskRequest"]["properties"]["question"]["maxLength"] == 4000
-    responses = schema["paths"]["/api/rag/ask"]["post"]["responses"]
+    operation = schema["paths"]["/api/rag/ask"]["post"]
+    requests = operation["requestBody"]["content"]["application/json"]["examples"]
+    assert set(requests) == {"answered", "partial", "insufficient_evidence"}
+    for example in requests.values():
+        AskRequest.model_validate(example["value"])
+
+    responses = operation["responses"]
     assert set(responses) == {"200", "422", "502", "503", "504"}
     examples = responses["200"]["content"]["application/json"]["examples"]
     for status, example in examples.items():
         assert AskResponse.model_validate(example["value"]).status == status
+    assert examples["answered"]["value"]["message"] is None
+
+    validation = responses["422"]["content"]["application/json"]
+    assert validation["schema"] == {"$ref": "#/components/schemas/RequestValidationResponse"}
+    assert set(validation["examples"]) == set(invalid_payloads)
+    for name, payload in invalid_payloads.items():
+        assert client.post("/api/rag/ask", json=payload).json() == validation["examples"][name]["value"]
