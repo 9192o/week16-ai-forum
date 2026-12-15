@@ -1,5 +1,4 @@
--- 게시판 테이블 정의 (과제 문서 6절: posts, comments, tags, post_tags)
--- seed/seed.py 가 실행할 때마다 이 파일을 먼저 적용한다. 여러 번 실행해도 안전하게 IF NOT EXISTS 로 쓴다.
+-- seed/seed.py 가 실행할 때마다 이 파일을 먼저 적용, 여러 번 실행해도 안전하게 IF NOT EXISTS 적용.
 
 -- pgvector 확장: Day 2에 chunks 테이블의 embedding 칸(vector 타입)에서 쓴다
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -26,7 +25,7 @@ CREATE TABLE IF NOT EXISTS comments (
 );
 CREATE INDEX IF NOT EXISTS idx_comments_post_id ON comments(post_id);
 
--- 태그: 이름은 하나만 존재 (예: 'RAG'는 한 행)
+-- 태그: 이름은 하나만 존재
 CREATE TABLE IF NOT EXISTS tags (
     id    SERIAL PRIMARY KEY,
     name  TEXT NOT NULL UNIQUE
@@ -39,3 +38,15 @@ CREATE TABLE IF NOT EXISTS post_tags (
     PRIMARY KEY (post_id, tag_id)
 );
 CREATE INDEX IF NOT EXISTS idx_post_tags_tag_id ON post_tags(tag_id);
+
+DROP TABLE IF EXISTS chunks;
+CREATE TABLE chunks (
+    id          SERIAL PRIMARY KEY,
+    post_id     INTEGER         NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    created_at  TIMESTAMPTZ     NOT NULL DEFAULT now(),
+    kind        TEXT            NOT NULL,
+    ord         INTEGER         NOT NULL,
+    content     TEXT            NOT NULL,
+    embedding   vector(384)     NOT NULL
+);
+CREATE INDEX idx_chunks_post_id ON chunks(post_id);
