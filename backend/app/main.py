@@ -10,6 +10,7 @@ from .db import connect_db
 from .rag_index import run_index_worker
 from .routers.comments import router as comments_router
 from .routers.posts import router as posts_router
+from .routers.rag import SEARCH_RESPONSE_EXAMPLES
 from .routers.rag import router as rag_router
 from .schemas import HealthResponse
 
@@ -29,6 +30,19 @@ app = FastAPI(title="AI Forum API", lifespan=lifespan)
 app.include_router(posts_router)
 app.include_router(comments_router)
 app.include_router(rag_router)
+
+_default_openapi = app.openapi
+
+
+def openapi_with_search_examples():
+    schema = _default_openapi()
+    # FastAPI drops nulls from inline examples when it builds the schema.
+    search_response = schema["paths"]["/api/rag/search"]["post"]["responses"]["200"]
+    search_response["content"]["application/json"]["examples"] = SEARCH_RESPONSE_EXAMPLES
+    return schema
+
+
+app.openapi = openapi_with_search_examples
 
 
 @app.get(

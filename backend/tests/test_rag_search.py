@@ -7,6 +7,7 @@ from openai import APIConnectionError, APITimeoutError
 
 from app import db, rag_index, rag_search
 from app.main import app
+from app.schemas import SearchResponse
 
 
 @pytest.fixture
@@ -195,7 +196,23 @@ def test_search_api_validates_trimmed_query_and_exposes_openapi(search_db, monke
 
     schema = client.get("/openapi.json").json()
     operation = schema["paths"]["/api/rag/search"]["post"]
-    assert operation["responses"]["422"]["content"]["application/json"]["schema"] == {
+    success_content = operation["responses"]["200"]["content"]["application/json"]
+    assert success_content["schema"] == {"$ref": "#/components/schemas/SearchResponse"}
+    examples = success_content["examples"]
+    assert set(examples) == {
+        "semantic", "semantic_empty", "index_preparing", "model_unavailable", "model_timeout",
+    }
+    for name, example in examples.items():
+        documented = SearchResponse.model_validate(example["value"])
+        expected_reason = None if name in {"semantic", "semantic_empty"} else name
+        assert documented.fallback_reason == expected_reason
+        assert documented.mode == ("semantic" if expected_reason is None else "keyword")
+
+    validation_content = operation["responses"]["422"]["content"]["application/json"]
+    assert validation_content["schema"] == {
         "$ref": "#/components/schemas/RequestValidationResponse"
     }
+    for name, query in (("blank", "  "), ("too_long", "x" * 1001)):
+        actual = client.post("/api/rag/search", json={"query": query})
+        assert actual.json() == validation_content["examples"][name]["value"]
     assert schema["components"]["schemas"]["SearchRequest"]["properties"]["query"]["maxLength"] == 1000

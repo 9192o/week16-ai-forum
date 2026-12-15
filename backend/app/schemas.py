@@ -103,14 +103,17 @@ class PostDetail(PostSummary):
 class SourceExcerpt(BaseModel):
     post_id: int
     post_title: str
-    comment_id: int | None
-    excerpt: str
+    comment_id: int | None = Field(description="게시글 본문이면 null, 댓글이면 해당 댓글 ID")
+    excerpt: str = Field(description="해당 게시글 또는 댓글의 원문에서 잘라 낸 텍스트")
 
 
 class SearchResultCard(BaseModel):
     post_id: int
     post_title: str
-    excerpts: list[SourceExcerpt]
+    excerpts: list[SourceExcerpt] = Field(
+        description="의미 검색은 본문·댓글 발췌를 각각 최대 하나 포함합니다. "
+        "키워드가 제목에만 일치하면 빈 배열입니다."
+    )
 
 
 class SearchRequest(BaseModel):
@@ -125,6 +128,8 @@ class SearchRequest(BaseModel):
 
 
 class SearchResponse(BaseModel):
-    mode: Literal["semantic", "keyword"]
-    fallback_reason: Literal["index_preparing", "model_unavailable", "model_timeout"] | None
-    results: list[SearchResultCard]
+    mode: Literal["semantic", "keyword"] = Field(description="실제로 실행된 검색 방식")
+    fallback_reason: Literal["index_preparing", "model_unavailable", "model_timeout"] | None = Field(
+        description="키워드 전환 사유. 의미 검색이면 null입니다."
+    )
+    results: list[SearchResultCard] = Field(description="최대 5개의 게시글 카드. 일치하는 글이 없으면 빈 배열입니다.")
