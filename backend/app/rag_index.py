@@ -3,6 +3,7 @@ import sqlite3
 from hashlib import sha256
 from math import isfinite
 from struct import pack
+from uuid import uuid4
 
 from .chunking import MAX_CHUNK_TOKENS, chunk_comment, chunk_post
 from .db import connect_db
@@ -10,6 +11,20 @@ from .model_clients import EMBEDDING_MODEL_ID, EMBEDDING_MODEL_URL, embed_text
 
 # Bump this when the chunk boundaries or embedding input format change.
 CHUNKING_VERSION = 1
+
+
+def enqueue_index_job(conn: sqlite3.Connection, post_id: int) -> None:
+    conn.execute(
+        """
+        INSERT INTO rag_index_jobs (post_id, version)
+        VALUES (?, ?)
+        ON CONFLICT(post_id) DO UPDATE SET
+            version = excluded.version,
+            retry_count = excluded.retry_count,
+            next_attempt_at = excluded.next_attempt_at
+        """,
+        (post_id, uuid4().hex),
+    )
 
 
 def _prepare_index() -> str:

@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from ..db import connect_db
 from ..passwords import hash_password
+from ..rag_index import enqueue_index_job
 from ..schemas import (
     CommentCreate,
     CommentDetail,
@@ -49,6 +50,7 @@ def create_comment(post_id: int, payload: CommentCreate) -> CommentDetail:
         if comment_row is None:
             raise HTTPException(status_code=404, detail="Post not found")
 
+        enqueue_index_job(conn, post_id)
         return CommentDetail(**comment_row)
 
 
@@ -77,6 +79,7 @@ def patch_comment(
             (payload.content, comment_id, post_id),
         ).fetchone()
 
+        enqueue_index_job(conn, post_id)
         return CommentDetail(**comment_row)
 
 
@@ -99,6 +102,7 @@ def delete_comment(
             "DELETE FROM comments WHERE id = ? AND post_id = ?",
             (comment_id, post_id),
         )
+        enqueue_index_job(conn, post_id)
 
 
 def _require_comment_password(

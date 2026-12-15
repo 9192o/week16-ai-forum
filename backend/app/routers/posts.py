@@ -14,6 +14,7 @@ from fastapi import (
 
 from ..db import connect_db
 from ..passwords import hash_password
+from ..rag_index import enqueue_index_job
 from ..schemas import (
     CommentDetail,
     PostCreate,
@@ -373,6 +374,7 @@ def create_post(
         ).fetchone()
 
         _insert_post_tags(conn, post_id, payload.tags)
+        enqueue_index_job(conn, post_id)
         return _load_post_detail(conn, post_id)
 
 
@@ -485,6 +487,7 @@ def patch_post(
             )
             _insert_post_tags(conn, post_id, changes["tags"])
 
+        enqueue_index_job(conn, post_id)
         return _load_post_detail(conn, post_id)
 
 
@@ -530,6 +533,7 @@ def delete_post(
             """,
             (post_id,),
         )
+        enqueue_index_job(conn, post_id)
 
 
 def _insert_post_tags(conn: Connection, post_id: int, tags: list[str]) -> None:

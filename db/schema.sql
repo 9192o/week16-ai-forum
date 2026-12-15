@@ -46,3 +46,11 @@ create unique index if not exists uq_rag_chunks_source_span on rag_chunks (
     start_offset,
     end_offset
 );
+
+-- Keep the pending row after post deletion so the worker can remove its vectors.
+create table if not exists rag_index_jobs (
+    post_id INTEGER primary key,
+    version TEXT not null,
+    retry_count INTEGER not null default 0 check (retry_count >= 0),
+    next_attempt_at TEXT not null default CURRENT_TIMESTAMP
+);
