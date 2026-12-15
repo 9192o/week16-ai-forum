@@ -5,7 +5,7 @@
 
 두 부분으로 나눴다.
 1) 글·태그·댓글·좋아요·작성일 적재 — AI 없이 지금 바로 된다.
-2) AI 요약·임베딩 채우기 — "아직 없는 것만" 채운다. 4단계에서 연결하고, 키가 없으면 건너뛴다.
+2) AI 요약·임베딩 채우기 — "아직 없는 것만" 채운다(post_ai.py). 키가 없으면 건너뛴다.
    왜 나눴나: AI 호출은 돈과 시간이 든다. 글을 다시 넣을 때마다 요약·임베딩을 새로 만들 필요가 없고,
    API 키가 없어도 화면 개발(1~3단계)은 계속할 수 있어야 하기 때문이다.
 """
@@ -22,6 +22,8 @@ sys.path.insert(0, str(ROOT))  # `python seed/load_seed.py`로 실행해도 프�
 import board  # noqa: E402
 import config  # noqa: E402
 import db  # noqa: E402
+import post_ai  # noqa: E402
+from rag import chunker  # noqa: E402
 
 SEED_DIR = Path(__file__).resolve().parent
 TABLES_IN_DELETE_ORDER = ["tool_logs", "agent_runs", "chunks", "post_tags", "comments", "tags", "posts"]
@@ -44,6 +46,10 @@ def check_seed(posts: list[dict], pairs: dict) -> None:
         for a, b in pairs[group]:
             assert a in keys and b in keys, f"pairs.json의 {group}에 없는 key가 있어요: {a}, {b}"
 
+    for p in posts:
+        path = ROOT / p["thumbnail_url"].lstrip("/")
+        assert path.is_file(), f"썸네일 파일이 없어요: {p['key']} → {path}"
+
     # 05-2 '근거 부족' 시연용: Svelte 글은 하나도 없어야 한다
     svelte = [p["key"] for p in posts if "svelte" in json.dumps(p, ensure_ascii=False).lower()]
     assert not svelte, f"Svelte가 들어간 글이 있어요: {svelte}"
@@ -62,7 +68,11 @@ def insert_posts(conn, posts: list[dict]) -> dict[str, int]:
     key_to_id = {}
     for p in sorted(posts, key=lambda p: p["created_at"]):
         # 화면 API와 같은 board.create_post를 써서, seed도 같은 입력 검증을 통과해야 들어간다.
-        post_id = board.create_post(conn, p, created_at=p["created_at"], likes=p.get("likes", 0))
+        # 썸네일만 따로 넣는다: seed 이미지는 우리 서버 안의 파일(/static/img/seed/…)이라 http(s) 주소 검사에 걸린다.
+        # 검사를 느슨하게 하면 사용자 입력까지 풀리므로, 검사는 그대로 두고 seed만 여기서 저장한다.
+        post_id = board.create_post(conn, {**p, "thumbnail_url": ""}, created_at=p["created_at"], likes=p.get("likes", 0))
+        with conn:
+            conn.execute("UPDATE posts SET thumbnail_url = ? WHERE id = ?", (p["thumbnail_url"], post_id))
         for c in p.get("comments", []):
             board.add_comment(conn, post_id, c, created_at=c["created_at"])
         key_to_id[p["key"]] = post_id
@@ -70,15 +80,15 @@ def insert_posts(conn, posts: list[dict]) -> dict[str, int]:
 
 
 def fill_missing_ai(conn) -> None:
-    """AI 요약·임베딩이 없는 글만 채운다 (4단계 임베딩, 8단계 요약에서 연결)."""
-    no_summary = conn.execute("SELECT COUNT(*) FROM posts WHERE ai_summary IS NULL").fetchone()[0]
+    """AI 요약·임베딩이 없는 글만 채운다."""
+    # 조각 나누기는 AI 없이 되므로 키와 상관없이 해 둔다.
     no_chunks = conn.execute(
-        "SELECT COUNT(*) FROM posts p WHERE NOT EXISTS (SELECT 1 FROM chunks c WHERE c.post_id = p.id)"
-    ).fetchone()[0]
-    if not config.OPENAI_API_KEY:
-        print(f"[AI] OPENAI_API_KEY가 없어 건너뜀. 요약 없는 글 {no_summary}개, 임베딩 없는 글 {no_chunks}개")
-        return
-    print(f"[AI] 요약 없는 글 {no_summary}개, 임베딩 없는 글 {no_chunks}개. 생성 기능은 4단계에서 연결 예정")
+        "SELECT id FROM posts p WHERE NOT EXISTS (SELECT 1 FROM chunks c WHERE c.post_id = p.id)"
+    ).fetchall()
+    with conn:
+        for r in no_chunks:
+            chunker.rebuild_post_chunks(conn, board.get_post(conn, r["id"]))
+    post_ai.fill_all(conn)
 
 
 def report(conn, key_to_id: dict[str, int]) -> None:
