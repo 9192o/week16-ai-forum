@@ -62,10 +62,7 @@ export function PostList({ onSelectPost, refreshVersion }: PostListProps) {
 
     return (
         <>
-            <form onSubmit={handleSearch}>
-                <label>
-                    검색어 <input name="q" type="search" />
-                </label>
+            <form id="post-filters" className="post-filters" onSubmit={handleSearch} onReset={() => setQuery("")}>
                 <label>
                     검색 범위{" "}
                     <select name="scope" defaultValue="all">
@@ -75,34 +72,41 @@ export function PostList({ onSelectPost, refreshVersion }: PostListProps) {
                     </select>
                 </label>
                 <label>
-                    태그 <input name="tag" />
+                    검색어 <input name="q" type="search" placeholder="제목이나 본문에서 찾기" />
+                </label>
+                <label>
+                    태그 <input name="tag" placeholder="예: python" />
                 </label>
                 <button type="submit">검색</button>
             </form>
 
+            <div className="list-heading">
+                <h2 id="post-list-heading">{query ? "검색 결과" : "최근 게시글"}</h2>
+                {query && <button className="text-button" type="reset" form="post-filters">필터 초기화</button>}
+            </div>
             {loading && <p role="status">게시글을 불러오는 중...</p>}
             {error && <p role="alert">{error}</p>}
             {!loading && !error && posts.length === 0 && (
                 <p role="status">{query ? "검색 결과가 없습니다." : "등록된 게시글이 없습니다."}</p>
             )}
             {!loading && !error && posts.length > 0 && (
-                <ul>
+                <ul className="post-list">
                     {posts.map((post) => (
                         <li key={post.id}>
-                            <button type="button" onClick={() => onSelectPost(post.id)}>
+                            <button className="post-title text-button" type="button" onClick={() => onSelectPost(post.id)}>
                                 {post.title}
                             </button>
-                            <div>
+                            <div className="post-meta">
                                 <span>{post.author}</span>
                                 {" · "}
                                 <time dateTime={post.created_at}>
-                                    {new Date(post.created_at).toLocaleString("ko-KR")}
+                                    {new Date(post.created_at).toLocaleDateString("ko-KR")}
                                 </time>
                             </div>
                             {post.tags.length > 0 && (
-                                <div>
+                                <div className="tags">
                                     {post.tags.map((tag) => (
-                                        <span key={tag}>#{tag} </span>
+                                        <span key={tag}>#{tag}</span>
                                     ))}
                                 </div>
                             )}

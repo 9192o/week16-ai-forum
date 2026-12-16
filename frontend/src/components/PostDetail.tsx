@@ -107,7 +107,8 @@ export function PostDetail({ postId, onBack, onUpdated, onDeleted }: PostDetailP
 
     return (
         <section>
-            <button type="button" onClick={onBack} disabled={deleting || savingComment}>
+            <button className="text-button back-button" type="button" onClick={onBack} disabled={deleting || savingComment}>
+                <span aria-hidden="true">← </span>
                 목록으로
             </button>
 
@@ -115,9 +116,9 @@ export function PostDetail({ postId, onBack, onUpdated, onDeleted }: PostDetailP
             {error && <p role="alert">{error}</p>}
 
             {!loading && !error && post && (
-                <article>
-                    <h2>{post.title}</h2>
-                    <div>
+                <article className="article">
+                    <h1>{post.title}</h1>
+                    <div className="post-meta">
                         <span>{post.author}</span>
                         {" · "}
                         <time dateTime={post.created_at}>
@@ -126,21 +127,21 @@ export function PostDetail({ postId, onBack, onUpdated, onDeleted }: PostDetailP
                     </div>
 
                     {post.tags.length > 0 && (
-                        <div>
+                        <div className="tags">
                             {post.tags.map((tag) => (
-                                <span key={tag}>#{tag} </span>
+                                <span key={tag}>#{tag}</span>
                             ))}
                         </div>
                     )}
 
-                    <p style={{ whiteSpace: "pre-wrap" }}>{post.content}</p>
+                    <p className="post-body">{post.content}</p>
 
                     {confirmingDelete ? (
                         <form onSubmit={handleDelete}>
                             <fieldset disabled={deleting || savingComment}>
                                 <legend>게시글을 삭제할까요? 댓글도 함께 삭제됩니다.</legend>
                                 <label>비밀번호 <input name="password" type="password" required /></label>
-                                <button type="submit">{deleting ? "삭제 중…" : "삭제 확인"}</button>
+                                <button className="danger" type="submit">{deleting ? "삭제 중…" : "삭제 확인"}</button>
                                 <button type="button" onClick={() => {
                                     setConfirmingDelete(false);
                                     setDeleteError(null);

@@ -1,36 +1,123 @@
+.helper-dialog {
+    width: min(calc(100% - 1.5rem), 40rem);
+    height: min(87dvh, 47rem);
+    max-height: calc(100% - 1rem);
+    padding: 0;
+    overflow: hidden;
+    color: inherit;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--accent);
+    border-radius: .75rem;
+    overscroll-behavior: contain;
+    box-shadow: 0 1.2rem 4rem #15241d38;
+}
+
+.helper-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.helper-dialog::backdrop { background: #17271f80; }
+html:has(.helper-dialog:modal) { overflow: hidden; }
+
+.helper-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1.05rem;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+}
+
+.helper-header h2 { font-size: 1.12rem; letter-spacing: -.035em; }
 .rag-panel {
-    border: 1px solid #8b979f;
-    border-radius: 0.5rem;
-    margin-block-end: 1rem;
-    max-width: 50rem;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
     overflow-wrap: anywhere;
+}
+
+.chat-log {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 1rem;
+    background: #f7f6f2;
 }
 
-.rag-panel h2 {
-    margin-block-start: 0;
+.chat-log:focus-visible { outline-offset: -3px; }
+.chat-turns, .search-results { list-style: none; margin: 0; padding: 0; }
+.chat-turn { display: grid; gap: .65rem; margin-top: .85rem; }
+.chat-bubble {
+    width: fit-content;
+    max-width: 95%;
+    padding: .7rem .85rem;
+    border: 1px solid var(--line);
+    border-radius: .25rem .8rem .8rem;
+    background: var(--paper);
+    font-size: .9rem;
 }
 
-.rag-panel textarea {
-    box-sizing: border-box;
-    display: block;
-    font: inherit;
-    margin-block-end: 0.5rem;
-    resize: vertical;
-    width: 100%;
+.chat-intro { color: var(--muted); }
+.chat-user {
+    justify-self: end;
+    max-width: 85%;
+    border-color: #c9d5cb;
+    border-radius: .8rem .25rem .8rem .8rem;
+    background: var(--tint);
 }
 
-.rag-panel form {
-    margin-block-start: 0.75rem;
+.chat-user p { white-space: pre-wrap; }
+.chat-meta { display: block; margin-bottom: .28rem; color: var(--accent); font-size: .75rem; font-weight: 700; }
+.reply-status, .chat-pending { color: var(--muted); }
+.chat-error { color: #842c26; }
+.chat-composer {
+    display: grid;
+    gap: .45rem;
+    padding: .65rem 1rem .75rem;
+    border-top: 1px solid var(--line);
 }
 
-.rag-panel article p,
+.rag-modes {
+    display: flex;
+    justify-self: start;
+    gap: .25rem;
+    border: 1px solid #c9d5cb;
+    border-radius: .46rem;
+    padding: .2rem;
+    background: #e3eae1;
+}
+
+.rag-modes label { position: relative; text-align: center; }
+.rag-modes input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.rag-modes span { display: block; padding: .34rem .55rem; border-radius: .3rem; cursor: pointer; }
+.rag-modes input:checked + span { color: var(--accent-hover); background: var(--paper); box-shadow: 0 1px 2px #1e2c261a; }
+.rag-modes input:focus-visible + span { outline: 2px solid #347964; outline-offset: 1px; }
+.chat-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; }
+.chat-input textarea { min-height: 3.5rem; max-height: 22dvh; resize: none; }
+.chat-composer small { color: var(--muted); font-size: .75rem; }
+.chat-composer small[role="alert"] { margin: 0; color: #842c26; }
+.chat-reply :is(.search-results li, article) { border-top: 1px solid var(--line); margin-top: .65rem; padding-top: .6rem; }
+.rag-panel h3 { font-size: .94rem; }
+.rag-panel h3 button, .rag-panel blockquote button {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: .16em;
+    overflow-wrap: anywhere;
+}
+
+.rag-panel article p, .rag-panel blockquote { white-space: pre-wrap; font-size: .85rem; }
+.rag-panel article p { margin-top: .4rem; }
 .rag-panel blockquote {
-    white-space: pre-wrap;
-}
-
-.rag-panel blockquote {
-    border-inline-start: 0.2rem solid #8b979f;
-    margin-inline: 0;
-    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid #839b89;
+    background: var(--paper);
+    margin: .55rem 0 0;
+    padding: .55rem .65rem;
 }

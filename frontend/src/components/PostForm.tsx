@@ -79,19 +79,18 @@ export function PostForm({ post, onSaved, onCancel }: PostFormProps) {
     }
 
     return (
-        <form onSubmit={handleSubmit}>
-            <h2>{post ? "게시글 수정" : "게시글 작성"}</h2>
+        <form className="article compose-form" onSubmit={handleSubmit}>
+            <h1>{post ? "게시글 수정" : "게시글 작성"}</h1>
             {error && <p role="alert">{error}</p>}
             <fieldset disabled={submitting}>
-                <legend>게시글 입력</legend>
                 {!post && (
                     <p><label>작성자 <input name="author" required /></label></p>
                 )}
                 <p><label>제목 <input name="title" defaultValue={initialTitle} required /></label></p>
-                <p><label>본문 <textarea name="content" defaultValue={initialContent} required /></label></p>
+                <p><label>본문 <textarea name="content" rows={9} defaultValue={initialContent} required /></label></p>
                 <p><label>태그 (한 줄에 하나) <textarea name="tags" defaultValue={initialTags} /></label></p>
                 <p><label>비밀번호 <input name="password" type="password" required /></label></p>
-                <button type="submit">{submitting ? "저장 중…" : "저장"}</button>
+                <button className="primary" type="submit">{submitting ? "저장 중…" : "저장"}</button>
                 <button type="button" onClick={onCancel}>취소</button>
             </fieldset>
         </form>

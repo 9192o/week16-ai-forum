@@ -89,7 +89,7 @@ export function CommentSection({ postId, comments, submitting, onSubmittingChang
                     <label>본문 <textarea name="content" defaultValue={action?.comment.content} required /></label>
                 )}
                 <label>댓글 비밀번호 <input name="password" type="password" required /></label>
-                <button type="submit">{submitting ? "처리 중…" : label}</button>
+                <button className={method === "DELETE" ? "danger" : "primary"} type="submit">{submitting ? "처리 중…" : label}</button>
                 {action && <button type="button" onClick={() => selectAction(null)}>취소</button>}
             </fieldset>
             {error && <p role="alert">{error}</p>}
@@ -97,8 +97,8 @@ export function CommentSection({ postId, comments, submitting, onSubmittingChang
     );
 
     return (
-        <section aria-label="댓글">
-            <h3>댓글 ({comments.length})</h3>
+        <section className="comments" aria-label="댓글">
+            <h2>댓글 <span>{comments.length}</span></h2>
             {notice && <p role="status">{notice}</p>}
             {comments.length === 0 ? (
                 <p>아직 댓글이 없습니다.</p>
@@ -106,14 +106,14 @@ export function CommentSection({ postId, comments, submitting, onSubmittingChang
                 <ul>
                     {comments.map((comment) => (
                         <li key={comment.id}>
-                            <div>
+                            <div className="post-meta">
                                 <strong>{comment.author}</strong>
                                 {" · "}
                                 <time dateTime={comment.created_at}>
                                     {new Date(comment.created_at).toLocaleString("ko-KR")}
                                 </time>
                             </div>
-                            <p style={{ whiteSpace: "pre-wrap" }}>{comment.content}</p>
+                            <p className="comment-body">{comment.content}</p>
                             {action?.comment.id === comment.id ? form : (
                                 <>
                                     <button type="button" disabled={submitting} onClick={() => selectAction({ method: "PATCH", comment })}>
