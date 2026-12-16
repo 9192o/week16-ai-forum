@@ -6,7 +6,7 @@ MODEL = "claude-haiku-5-5"
 client = anthropic.Anthropic()
 
 
-def ask_llm(prompt, system=None, max_tokens=2048):
+def ask_llm(prompt, system=None, max_tokens=2048, schema=None):
     args = {
         "model": MODEL,
         "max_tokens": max_tokens,
@@ -16,6 +16,8 @@ def ask_llm(prompt, system=None, max_tokens=2048):
     }
     if system is not None:
         args["system"] = system
+    if schema is not None:
+        args["output_config"] = {"format": {"type": "json_schema", "schema": schema}}
     message = client.messages.create(**args)
 
     texts = []
