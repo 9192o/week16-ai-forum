@@ -3,15 +3,12 @@ from collections import Counter
 from typing import Annotated
 
 from openai import APIError
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from .db import connect_db
+from .mcp_types import ToolInput
 from .rag_search import IndexNotReadyError, search_ranked_posts, search_with_score
 from .schemas import SearchResultCard
-
-
-class ToolInput(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
 
 
 DraftTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]

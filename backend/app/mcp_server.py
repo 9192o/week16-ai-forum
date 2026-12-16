@@ -11,15 +11,11 @@ from mcp.types import CallToolResult, TextContent, Tool, ToolAnnotations
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
 
 from .db import connect_db
-from .mcp_retrieval import DraftInput, DuplicateResult, TagSuggestions, ToolInput, detect_duplicate, suggest_tags
+from .mcp_generation import DraftRequest, PostDraft, ThreadSummary, create_post_draft, summarize_post
+from .mcp_retrieval import DraftInput, DuplicateResult, TagSuggestions, detect_duplicate, suggest_tags
+from .mcp_types import ToolFailure, ToolInput
 from .post_queries import list_posts, load_post_detail
 from .schemas import PostDetail, PostSummary
-
-
-class ToolFailure(Exception):
-    def __init__(self, code: str, message: str):
-        super().__init__(message)
-        self.code = code
 
 
 DateText = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
@@ -70,6 +66,10 @@ def get_post(args: PostIdInput) -> PostDetail:
     return post
 
 
+def summarize_thread(args: PostIdInput) -> ThreadSummary:
+    return summarize_post(get_post(args))
+
+
 TOOLS = {
     "search_posts": (
         SearchPostsInput, PostList, search_posts,
@@ -79,6 +79,10 @@ TOOLS = {
         PostIdInput, PostDetail, get_post,
         "게시글의 본문, 태그, 전체 댓글을 조회합니다.",
     ),
+    "summarize_thread": (
+        PostIdInput, ThreadSummary, summarize_thread,
+        "질문과 댓글을 한국어로 요약하고 해결책별 근거 댓글 ID를 제시합니다.",
+    ),
     "suggest_tags": (
         DraftInput, TagSuggestions, suggest_tags,
         "초안에 어울리는 기존 게시판 태그를 최대 세 개 추천합니다.",
@@ -86,6 +90,10 @@ TOOLS = {
     "detect_duplicate": (
         DraftInput, DuplicateResult, detect_duplicate,
         "초안과 유사한 게시글 최대 다섯 개, 검색 유사도 기반 점수와 원문 발췌를 반환합니다.",
+    ),
+    "create_post_draft": (
+        DraftRequest, PostDraft, create_post_draft,
+        "입력을 한국어 게시글 초안으로 정리하고 기존 태그를 추천합니다. 게시판에는 저장하지 않습니다.",
     ),
 }
 

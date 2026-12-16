@@ -7,10 +7,12 @@ from pathlib import Path
 from struct import pack
 
 import pytest
+import httpx2
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from openai import APIConnectionError, APITimeoutError
 
-from app import db, mcp_retrieval, rag_index, rag_search
+from app import db, mcp_generation, mcp_retrieval, mcp_server, rag_index, rag_search
 
 
 @pytest.fixture
@@ -156,3 +158,86 @@ def test_retrieval_reuses_ranked_scores_and_tags(forum_db, monkeypatch):
     assert [card.post_id for card in duplicate.candidates] == [1, 2]
     assert [excerpt.comment_id for excerpt in duplicate.candidates[0].excerpts] == [7, None]
     assert mcp_retrieval.suggest_tags(args).tags == ["python", "list", "x"]
+
+
+@pytest.fixture
+def generation_budget(monkeypatch):
+    monkeypatch.setattr(mcp_generation, "answer_context_size", lambda: 2048)
+    monkeypatch.setattr(mcp_generation, "count_answer_tokens", lambda _: 200)
+
+
+def test_summary_checks_ids_and_result_quotes(forum_db, generation_budget, monkeypatch):
+    payload = {
+        "summary": "리스트에 값을 추가하는 질문입니다.",
+        "solutions": [{"text": "append를 사용합니다.", "comment_ids": [7]}],
+        "outcome": None,
+    }
+
+    def generate(_system, prompt, *, schema):
+        source = json.loads(prompt)
+        assert all(set(comment) == {"id", "content"} for comment in source["comments"])
+        return json.dumps(payload)
+
+    monkeypatch.setattr(mcp_generation, "generate_answer", generate)
+    post = mcp_server.PostIdInput(post_id=1)
+    assert mcp_server.summarize_thread(post).solutions[0].comment_ids == [7]
+    assert mcp_server.summarize_thread(post).solutions[0].text == "append를 사용하세요."
+
+    payload["solutions"][0]["comment_ids"] = [999]
+    result = asyncio.run(mcp_server.call_tool("summarize_thread", {"post_id": 1}))
+    assert result.isError and result.structuredContent["code"] == "invalid_model_output"
+
+    payload["solutions"] = []
+    assert mcp_server.summarize_thread(mcp_server.PostIdInput(post_id=2)).solutions == []
+
+    payload["outcome"] = {"text": "append를 사용하세요.", "comment_id": 7}
+    assert mcp_server.summarize_thread(post).outcome is None
+
+    quote = "글쓴이입니다. append로 해결했습니다."
+    with db.connect_db() as conn:
+        conn.execute("UPDATE comments SET content = ? WHERE id = 7", (quote,))
+    payload["outcome"]["text"] = quote
+    assert mcp_server.summarize_thread(post).outcome.text == quote
+    payload["outcome"]["text"] += " 모델이 추가한 내용"
+    result = asyncio.run(mcp_server.call_tool("summarize_thread", {"post_id": 1}))
+    assert result.isError and result.structuredContent["code"] == "invalid_model_output"
+
+
+def test_draft_uses_input_tags_and_does_not_save(forum_db, generation_budget, monkeypatch):
+    def generate(_system, prompt, *, schema):
+        assert json.loads(prompt) == {"title": None, "content": "Python 리스트가 궁금해요."}
+        return json.dumps({"title": "리스트 질문", "content": "상황", "missing": ["오류 메시지"]})
+
+    monkeypatch.setattr(mcp_generation, "generate_answer", generate)
+    result = asyncio.run(mcp_server.call_tool("create_post_draft", {"content": "Python 리스트가 궁금해요."}))
+    assert not result.isError and result.structuredContent["tags"] == ["python"]
+    assert "[작성자 입력: 오류 메시지]" in result.structuredContent["content"]
+    with db.connect_db() as conn:
+        assert conn.execute("SELECT count(*) FROM posts").fetchone() == (3,)
+
+
+@pytest.mark.parametrize(
+    ("problem", "code"),
+    [
+        ("timeout", "model_timeout"),
+        ("offline", "model_unavailable"),
+        ("malformed", "invalid_model_output"),
+        ("too_long", "context_too_long"),
+    ],
+)
+def test_generation_errors(forum_db, generation_budget, monkeypatch, problem, code):
+    request = httpx2.Request("POST", "http://127.0.0.1/v1/chat/completions")
+
+    def generate(*_args, **_kwargs):
+        if problem == "timeout":
+            raise APITimeoutError(request=request)
+        if problem == "offline":
+            raise APIConnectionError(request=request)
+        assert problem != "too_long"
+        return "malformed JSON"
+
+    monkeypatch.setattr(mcp_generation, "generate_answer", generate)
+    if problem == "too_long":
+        monkeypatch.setattr(mcp_generation, "count_answer_tokens", lambda _: 2000)
+    result = asyncio.run(mcp_server.call_tool("create_post_draft", {"content": "본문"}))
+    assert result.isError and result.structuredContent["code"] == code
