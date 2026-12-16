@@ -27,9 +27,22 @@
 
 <sub>게시글 33개와 썸네일은 예시 데이터다.</sub>
 
-**사용 기술**: Python 3.14 · Flask 3.1 · SQLite · JavaScript · OpenAI API (`gpt-6-luna`, `text-embedding-3-large`)
+<kbd>[사용 기술로 ▼](#tech)</kbd>
+
+<a id="tech"></a>
+
+<br/>
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> 사용 기술
+
+Python 3.14 · Flask 3.1 · SQLite · JavaScript · OpenAI API (`gpt-6-luna`, `text-embedding-3-large`)
 
 RAG, MCP tool, Agent는 LangChain 같은 프레임워크 없이 직접 구현했다.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.png">
+  <img src="images/architecture.png" alt="사용 기술과 요청의 흐름. 브라우저의 AI 도우미가 Flask 서버에 질문을 보내면 Agent가 할 일을 정해 tool을 고르고, MCP tool이 입력을 검사해 실행하고 기록하며, RAG가 뜻이 비슷한 글을 찾아 답과 출처를 돌려준다. AI 기능은 OpenAI API의 gpt-6-luna와 text-embedding-3-large를 쓰고, 글과 임베딩, 실행 기록은 SQLite에 저장한다" width="100%">
+</picture>
 
 <kbd>[다음: 화면과 시연 ▶](#s2)</kbd>
 
