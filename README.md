@@ -131,6 +131,12 @@ AI 도우미(챗봇)는 모든 화면에서 열 수 있다.
 
 # 3. AI 구현: RAG, MCP tool, Agent
 
+### 사용자 질문 → Agent(무엇을 할지 정한다) → MCP tool(실행한다) → RAG(뜻이 비슷한 글을 찾는다)
+
+RAG는 Agent가 뜻으로 찾는 tool(`rag_search`)을 골랐을 때 쓰인다.
+
+<br/>
+
 <a id="rag"></a>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> RAG · 근거가 없으면 답하지 않는다
@@ -308,13 +314,11 @@ tool은 AI가 **부를 수 있는 기능**이다. 안에서 꼭 LLM을 쓰지는
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> Agent · 필요한 tool을 스스로 고른다
 
-> **핵심 질문**: 〈 〉
+> **핵심 질문**: 검색 결과가 없으면 AI는 다음에 무엇을 하는가?
 >
-> **구현한 부분**: 〈 〉
+> **구현한 부분**: tool을 고르고 결과를 확인하는 반복 `loop()`, 답을 검사하는 `finish()`
 >
-> **필요한 이유**: 〈개념 정리의 한계〉
-
-<!-- TODO: 위치 그림(where-agent), 처리 흐름 그림 -->
+> **필요한 이유**: AI는 잘못 고르거나, 반복하거나, 출처를 지어낼 수 있다. **멈추고 확인하는 일은 코드가** 해야 한다.
 
 <kbd>[🧪 결과로 ▼](#agent-result)</kbd>
 
@@ -322,23 +326,85 @@ tool은 AI가 **부를 수 있는 기능**이다. 안에서 꼭 LLM을 쓰지는
 
 ### 📖 개념 정리
 
-| 정의 | 장점 | 한계 |
-| --- | --- | --- |
-| 〈 〉 | 〈 〉 | 〈 〉 |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/concept-agent-dark.png">
+  <img src="images/concept-agent.png" alt="Agent는 결과를 보고 다음 행동을 스스로 정하는 AI다. 장점: 질문에 맞는 tool을 그때그때 고른다. 한계: 잘못 고르거나, 같은 일을 반복하거나, 출처를 지어낼 수 있다. 해결: 고르는 일은 AI가, 실행과 제한은 코드가 맡는다" width="100%">
+</picture>
+
+**이 프로젝트에서 쓰인 곳**: **AI 도우미**에서 질문에 맞는 tool을 고르고, 결과가 없으면 다른 방법으로 다시 찾는다. AI 검토는 코드가 순서를 정한다.
+
+**RAG와 다른 점**: RAG는 검색하고 답하는 **정해진 길**을 한 번 간다. Agent는 결과를 보고 **길을 바꾼다**.
 
 <br/>
 
 ### 💻 구현한 코드
 
-〈코드 링크. 핵심 코드와 설명은 접는다〉
+<kbd>📄 [agent/agent.py L198-214][c-loop]</kbd> <kbd>📄 [agent/agent.py L233-242][c-picked]</kbd> <kbd>📄 [agent/prompts.py L45-73][c-guides]</kbd>
+
+모든 질문은 같은 순서를 지난다: **요청 유형 분류 → tool 고르기 → 실행 → 결과 확인 (최대 5번) → 답**
+
+- 요청을 4가지로 나누고, 유형마다 **쓸 수 있는 tool만** 보여 준다.
+
+- 같은 호출은 다시 실행하지 않는다. 과정은 모두 `agent_runs`에 남긴다.
+
+<details>
+<summary>핵심 코드 1: 고르고, 실행하고, 멈춘다</summary>
+
+```python
+for _ in range(MAX_STEPS):                                              # 1. 최대 5번
+    choices = allowed + [prompts.FINISH] if state.results else allowed  # 2. 처음에는 답을 고를 수 없다
+    decision = decide(state, choices)                                   # 3. AI가 다음 행동을 고른다
+    if decision["tool"] == prompts.FINISH:
+        return decision
+    if not act(state, decision):                                        # 4. 코드가 실행한다
+        repeats += 1
+        if repeats >= MAX_REPEATS:                                      # 5. 같은 호출을 2번 되풀이하면 멈춘다
+            break
+return decide(state, [prompts.FINISH])                                  # 6. 지금까지 찾은 것으로 답한다
+```
+
+<sub>`loop()`에서 핵심 줄만 옮기고 번호를 달았다.</sub>
+
+- 2번 때문에 AI는 게시판을 보지 않고 답할 수 없다. **tool을 꼭 한 번은 쓴다**.
+
+- 한도에 닿아도 오류를 내지 않는다. 찾은 것으로 답하거나 근거가 부족하다고 말한다.
+
+</details>
+
+<details>
+<summary>핵심 코드 2: 지어낸 출처를 버린다</summary>
+
+```python
+for p in picked:
+    if isinstance(p, dict) and p.get("id") in state.seen:
+        reasons.setdefault(p["id"], _text(p.get("why")))
+```
+
+<sub>`picked_posts()`에서 핵심 줄만 옮겼다.</sub>
+
+- `state.seen`에는 **tool이 실제로 보여 준 글**만 있다. AI가 없는 글 번호를 대면 여기서 사라진다.
+
+- 게시글을 묻는 질문에 남은 출처가 없으면 **근거 부족**으로 답한다.
+
+</details>
 
 <a id="agent-result"></a>
 
 <br/>
 
-### 🧪 결과
+### 🧪 결과: 검색 결과가 없자 다른 방법으로 다시 찾았다
 
-〈 〉
+질문: "Svelte로 만든 프로젝트 있어?"
+
+| 순서 | AI가 고른 행동 | AI가 남긴 이유 | 결과 |
+| ---: | --- | --- | --- |
+| 1 | `search_posts` | Svelte 기술로 만든 포트폴리오 글을 찾으려고 검색해요. | 0개 |
+| 2 | `rag_search` | Svelte 검색 결과가 없어 비슷한 설명의 게시글도 찾아봐야 해요. | Next.js 글 |
+| 3 | 답하기 | | **근거 부족** |
+
+실행 기록 99번 중 **67번은 tool 1개로 끝났고, 32번은 2개 이상** 썼다. 관련 테스트는 **43 passed**다.
+
+<sub>개발 중 AI 도우미를 실행한 기록이다. API 키가 없어 실패한 6번은 뺐다.<br/>0개면 <code>rag_search</code>로 한 번 더 찾으라는 요령은 지시문에 적었고, 그렇게 할지는 AI가 고른다.</sub>
 
 <kbd>[다음: 질문 5개 ▶](#s4)</kbd>
 
@@ -437,3 +503,6 @@ API 키가 없어도 게시판은 동작한다. AI 기능만 쓸 수 없다.
 [repo-sha]: https://github.com/9192o/week16-ai-forum/tree/5439c0de6009d8e8f8c5bad2c23327e45ddca42b
 [c-registry]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/mcp_tools/registry.py#L168-L197
 [c-get-post]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/mcp_tools/get_post.py#L6-L19
+[c-loop]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/agent.py#L198-L214
+[c-picked]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/agent.py#L233-L242
+[c-guides]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/prompts.py#L45-L73
