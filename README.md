@@ -52,6 +52,8 @@ RAG, MCP tool, Agent는 LangChain이나 벡터 DB 없이 직접 구현했다.
 
 과제의 **통합 시나리오**다. "회의록 챗봇" 글을 쓰고, AI 검토(과제의 "AI로 점검")를 받고, 저장한다.
 
+<kbd>[직접 시연하기 ▶](http://localhost:5000/write)</kbd> <sub>서버를 켠 컴퓨터에서만 열린다. [실행 방법](#s6)</sub>
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> AI 검토: 비슷한 글 2개를 4.6초 만에 찾는다
 
 - 중복 가능성을 3단계로 판단한다. 이 글은 중간이라, 새 글로 올리되 **다른 점을 드러내라**고 제안한다.
