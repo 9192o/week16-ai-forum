@@ -52,7 +52,7 @@ RAG, MCP tool, Agent는 LangChain이나 벡터 DB 없이 직접 구현했다.
 
 과제의 **통합 시나리오**다. "회의록 챗봇" 글을 쓰고, AI 검토(과제의 "AI로 점검")를 받고, 저장한다.
 
-<kbd>[다음: AI 구현 ▶](#s3)</kbd> <kbd>[그림으로 보기 ▼](#review)</kbd>
+<kbd>[그림으로 보기 ▼](#review)</kbd>
 
 <br/>
 
