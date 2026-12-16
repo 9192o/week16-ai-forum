@@ -31,7 +31,7 @@
 
 <br/>
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> 사용 기술
+## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> 구조와 사용 기술
 
 Python 3.14 · Flask 3.1 · SQLite · JavaScript · OpenAI API (`gpt-6-luna`, `text-embedding-3-large`)
 
