@@ -25,7 +25,7 @@
 
 <sub>게시글 33개와 썸네일은 예시 데이터다.</sub>
 
-<kbd>[사용 기술로 ▼](#tech)</kbd>
+<kbd>[구조와 사용 기술로 ▼](#tech)</kbd>
 
 <a id="tech"></a>
 
@@ -51,10 +51,6 @@ RAG, MCP tool, Agent는 LangChain이나 벡터 DB 없이 직접 구현했다.
 # 2. 화면과 시연
 
 과제의 **통합 시나리오**다. "회의록 챗봇" 글을 쓰고, AI 검토(과제의 "AI로 점검")를 받고, 저장한다.
-
-<kbd>[그림으로 보기 ▼](#review)</kbd>
-
-<br/>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> AI 검토: 비슷한 글 2개를 4.6초 만에 찾는다
 
