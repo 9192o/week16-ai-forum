@@ -1,5 +1,3 @@
-<!-- 작성 중: 〈 〉와 TODO를 채운다. 다 쓰면 이 주석을 지운다. 양식: gpt-lab의 PRESENTATION_FORMAT.md -->
-
 # AI 게시판 도우미
 
 > 크래프톤 정글 16주차 과제 · 류선우
@@ -7,8 +5,6 @@
 > **목표**: 게시판에 **근거가 있을 때만 답하는** AI 도우미를 만든다.
 >
 > <sub>코드 기준: branch `RyuSunwoo/ai_forum`, 커밋 [`5439c0d`][repo-sha]</sub>
-
-<!-- TODO: 한눈에 보기(접힘). 다른 절을 다 쓴 뒤 핵심 결과를 표 하나로 정리한다 -->
 
 <kbd>[발표 시작 ▶](#s1)</kbd>
 
@@ -18,7 +14,7 @@
 
 # 1. 프로젝트 소개
 
-프로젝트를 시작할 때는 **좋은 레퍼런스를 많이 보는 것**이 중요하다. 다른 사람과 의견까지 나누면 더 좋다고 생각했다.
+프로젝트를 시작할 때는 **좋은 레퍼런스를 많이 보는 것**이 중요하다. 다른 사람과 의견까지 나누면 더 좋다. 그래서 이 게시판을 만들었다.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/intro-box-dark.png">
@@ -37,7 +33,7 @@
 
 Python 3.14 · Flask 3.1 · SQLite · JavaScript · OpenAI API (`gpt-6-luna`, `text-embedding-3-large`)
 
-RAG, MCP tool, Agent는 LangChain 같은 프레임워크 없이 직접 구현했다.
+RAG, MCP tool, Agent는 LangChain이나 벡터 DB 없이 직접 구현했다.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.png">
@@ -52,7 +48,7 @@ RAG, MCP tool, Agent는 LangChain 같은 프레임워크 없이 직접 구현했
 
 # 2. 화면과 시연
 
-"회의록 챗봇" 글을 새로 올리는 과정이다.
+과제의 **통합 시나리오**다. "회의록 챗봇" 글을 쓰고, AI 검토(과제의 "AI로 점검")를 받고, 저장한다.
 
 <kbd>[AI 검토 결과로 ▼](#review)</kbd>
 
@@ -60,7 +56,7 @@ RAG, MCP tool, Agent는 LangChain 같은 프레임워크 없이 직접 구현했
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> AI 검토: 비슷한 글 2개를 4.6초 만에 찾는다
 
-- 비슷한 글과 **다른 점을 드러내라**고 제안한다.
+- 중복 가능성을 3단계로 판단한다. 이 글은 중간이라, 새 글로 올리되 **다른 점을 드러내라**고 제안한다.
 
 - 더 나은 제목과 태그를 추천한다.
 
@@ -81,7 +77,7 @@ RAG, MCP tool, Agent는 LangChain 같은 프레임워크 없이 직접 구현했
 
 - **제목**: 회의록 챗봇 → 날짜와 참석자를 보여 주는 회의록 RAG 챗봇
 
-- **질문**: "회의록으로 답하는 챗봇 있어?"
+- 저장하면 바로 글의 뜻을 숫자로 바꿔 둔다. 그래서 **방금 올린 글도 찾는다**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/flow-found-dark.png">
@@ -96,12 +92,12 @@ RAG, MCP tool, Agent는 LangChain 같은 프레임워크 없이 직접 구현했
 
 | 화면 | 기능 | AI가 돕는 일 |
 | --- | --- | --- |
-| 목록 | 인기 글, 최신 글 | |
+| 목록 | 인기 글, 최신 글 (제목, 글쓴이, 태그, 날짜) | |
 | 검색 | 키워드, 태그 검색 | |
-| 상세 | 본문, 댓글, 좋아요 | 글 요약 |
+| 상세 | 본문, 댓글, 좋아요 | AI 요약 버튼 |
 | 글쓰기 | 프로젝트 올리기 | 링크로 초안 만들기, AI 검토 |
 
-AI 도우미(챗봇)는 모든 화면에서 열 수 있다.
+AI 도우미(챗봇)는 모든 화면에서 열 수 있다. 질문하면 답, 참고한 글, 사용한 tool을 보여 준다.
 
 <details>
 <summary>글 상세: 댓글을 질문과 고칠 점으로 정리한다</summary>
@@ -123,7 +119,19 @@ AI 도우미(챗봇)는 모든 화면에서 열 수 있다.
 
 </details>
 
-<sub>과제의 "AI로 점검" 버튼은 이 서비스의 "AI 검토"다.</sub>
+<details>
+<summary>통합 시나리오: 과제의 흐름과 짝짓기</summary>
+
+| 과제의 흐름 | 이 서비스 |
+| --- | --- |
+| 1. 초안을 입력한다 | 글쓰기 화면의 칸 6개를 채운다 |
+| 2. "AI로 점검"을 누른다 | "AI 검토"를 누른다 |
+| 3. 유사 게시글을 검색한다 | `search_posts`로 같은 태그의 글을, `detect_duplicate`로 뜻이 비슷한 글을 찾는다 |
+| 4. 상세 정보를 가져온다 | `get_post`로 가장 비슷한 글을 읽는다 |
+| 5. 제안한다 | 중복 가능성, 관련 게시글, 개선된 제목, 추천 태그, 사용한 tool을 보여 준다. 중복 가능성이 높으면 기존 글을 고치거나 댓글을 달라고 권한다 |
+| 6. 제안을 참고해 저장한다 | 추천 제목을 입력해 저장한다 |
+
+</details>
 
 ---
 
@@ -133,7 +141,7 @@ AI 도우미(챗봇)는 모든 화면에서 열 수 있다.
 
 ### 사용자 질문 → Agent(무엇을 할지 정한다) → MCP tool(실행한다) → RAG(뜻이 비슷한 글을 찾는다)
 
-RAG는 Agent가 뜻으로 찾는 tool(`rag_search`)을 골랐을 때 쓰인다.
+**tool**은 AI가 부를 수 있는 기능이다. RAG는 뜻으로 찾는 tool(`rag_search`)에서 쓰인다.
 
 <br/>
 
@@ -143,7 +151,7 @@ RAG는 Agent가 뜻으로 찾는 tool(`rag_search`)을 골랐을 때 쓰인다.
 
 > **핵심 질문**: 관련 글이 없을 때, AI가 지어내지 않게 하려면 어떻게 하는가?
 >
-> **구현한 부분**: 글을 조각내고 뜻으로 찾는 검색 `retrieve()`, 두 번의 근거 확인
+> **구현한 부분**: 글 조각내기, 뜻으로 찾는 검색 `retrieve()`, 두 번의 근거 확인
 >
 > **필요한 이유**: 검색은 관련 글이 없어도 가장 가까운 글을 항상 찾아온다. **쓸 만한 근거인지 확인**해야 한다.
 
@@ -158,7 +166,7 @@ RAG는 Agent가 뜻으로 찾는 tool(`rag_search`)을 골랐을 때 쓰인다.
   <img src="images/concept-rag.png" alt="RAG는 먼저 찾고, 찾은 글만 보고 답하는 방법이다. 장점: AI가 배운 적 없는 우리 게시글로 답하고, 출처를 보여 준다. 한계: 관련 글이 없어도 가장 가까운 글을 항상 찾아온다. 해결: 쓸 만한 근거인지 코드가 한 번, AI가 한 번 확인한다" width="100%">
 </picture>
 
-**이 프로젝트에서 쓰인 곳**: AI 도우미가 **뜻으로 글을 찾을 때**(`rag_search`) 쓴다. "재고가 마이너스가 되는 것"을 물으면, "마이너스"라는 낱말이 없는 재고 동시성 글을 찾는다.
+**이 프로젝트에서 쓰인 곳**: AI 도우미의 `rag_search`다. "재고가 마이너스가 되는 것"을 물으면, "마이너스"라는 낱말이 없는 **재고 동시성 글**을 찾는다.
 
 <br/>
 
@@ -166,9 +174,11 @@ RAG는 Agent가 뜻으로 찾는 tool(`rag_search`)을 골랐을 때 쓰인다.
 
 <kbd>📄 [rag/chunker.py][c-chunker]</kbd> <kbd>📄 [rag/retriever.py L83-108][c-retrieve]</kbd> <kbd>📄 [mcp_tools/rag_search.py L28-36][c-rag-search]</kbd>
 
-- **저장할 때**: 글과 댓글을 최대 500자 조각으로 나누고, 뜻을 숫자로 바꿔 둔다 (글 33개 → 조각 68개).
+- **저장할 때**: 본문은 최대 500자씩 나눠 제목과 태그를 붙이고, 댓글은 하나를 한 조각으로 둔다. 조각마다 뜻을 숫자로 바꿔 둔다(**임베딩**). 글 33개와 댓글 31개가 조각 68개가 됐다.
 
-- **질문할 때**: 질문도 숫자로 바꿔 모든 조각과 비교하고, 가장 비슷한 **5개**를 고른다.
+- **질문할 때**: 질문도 숫자로 바꿔 모든 조각과 비교한다. 비슷한 정도를 **점수**로 매겨 상위 5개를 고른다.
+
+- **답할 때**: 고른 조각을 AI에게 주고 그 내용으로만 답하게 한다. 답에는 **참고한 글**의 ID와 제목이 붙고, 화면에는 제목 카드로 보인다.
 
 <details>
 <summary>핵심 코드 1: 점수가 낮으면 근거 부족으로 본다</summary>
@@ -240,8 +250,6 @@ insufficient = not decision["sufficient"] or not (answer or sections) or (needs_
 
 </details>
 
-관련 테스트는 **38 passed**다.
-
 <kbd>[다음: MCP tool ▶](#mcp)</kbd>
 
 <br/>
@@ -273,7 +281,7 @@ insufficient = not decision["sufficient"] or not (answer or sections) or (needs_
 
 ### 💻 구현한 코드
 
-<kbd>📄 [mcp_tools/registry.py L168-197][c-registry]</kbd> <kbd>📄 [mcp_tools/get_post.py][c-get-post]</kbd>
+<kbd>📄 [mcp_tools/registry.py L168-197][c-registry]</kbd> <kbd>📄 [mcp_tools/get_post.py L6-19][c-get-post]</kbd>
 
 모든 호출은 같은 순서를 지난다: **등록 확인 → 입력 검증 → 시간 제한 안에 실행 → 기록 → 같은 모양으로 응답**
 
@@ -331,8 +339,6 @@ return response                                                               # 
 
 - 입력이 틀리면 2번에서 멈춘다. **tool은 실행되지 않는다**.
 
-- 오류를 던지지 않고 **응답으로 돌려준다**. 그래야 Agent가 이유를 읽고 다시 고른다.
-
 - 기록은 성공과 실패를 모두 남긴다. 그래서 4번은 `try` 밖에 있다.
 
 </details>
@@ -341,7 +347,7 @@ return response                                                               # 
 
 ### 🧰 tool 8개: 찾는 일에는 LLM을 쓰지 않는다
 
-tool은 AI가 **부를 수 있는 기능**이다. 안에서 꼭 LLM을 쓰지는 않는다.
+과제가 제시한 tool 6개를 모두 만들고 `rag_search`와 `summarize_post`를 더했다. **LLM을 쓰는 것은 4개뿐**이다.
 
 <table>
   <tr><th>기술</th><th>tool</th><th>하는 일</th><th>쓰이는 곳</th></tr>
@@ -361,7 +367,7 @@ tool은 AI가 **부를 수 있는 기능**이다. 안에서 꼭 LLM을 쓰지는
 
 <br/>
 
-### 🧪 결과: 잘못된 호출 4개를 모두 막고 기록했다
+### 🧪 결과: 잘못된 호출 4개에 모두 이유를 돌려주고 기록했다
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/flow-invalid-call-dark.png">
@@ -374,10 +380,10 @@ tool은 AI가 **부를 수 있는 기능**이다. 안에서 꼭 LLM을 쓰지는
 | --- | --- | --- |
 | `get_post`에 숫자 대신 글자 `"1"` | 정수 형식이어야 해요 | `invalid_input` |
 | `get_post`에 없는 글 `9999` | 9999번 게시글이 없어요 | `not_found` |
-| `search_posts`에 날짜 `12월 1일` | 2026-12-14 같은 날짜 형식이어야 해요 | `invalid_input` |
+| `search_posts`에 없는 입력과 날짜 `12월 1일` | 알 수 없는 입력이에요, 2026-12-14 같은 날짜 형식이어야 해요 | `invalid_input` |
 | 없는 tool `delete_post` | 'delete_post' tool은 없어요 | `unknown_tool` |
 
-`python -m mcp_tools`로 요청, 응답, 기록을 직접 볼 수 있다. 관련 테스트는 **17 passed**다.
+`python -m mcp_tools`로 요청, 응답, 기록을 직접 볼 수 있다.
 
 <kbd>[다음: Agent ▶](#agent)</kbd>
 
@@ -404,7 +410,7 @@ tool은 AI가 **부를 수 있는 기능**이다. 안에서 꼭 LLM을 쓰지는
   <img src="images/concept-agent.png" alt="Agent는 결과를 보고 다음 행동을 스스로 정하는 AI다. 장점: 질문에 맞는 tool을 그때그때 고른다. 한계: 잘못 고르거나, 같은 일을 반복하거나, 출처를 지어낼 수 있다. 해결: 고르는 일은 AI가, 실행과 제한은 코드가 맡는다" width="100%">
 </picture>
 
-**이 프로젝트에서 쓰인 곳**: **AI 도우미**에서 질문에 맞는 tool을 고르고, 결과가 없으면 다른 방법으로 다시 찾는다. AI 검토는 코드가 순서를 정한다.
+**이 프로젝트에서 쓰인 곳**: **AI 도우미**다. AI 검토는 할 일이 정해져 있어 코드가 순서를 정한다.
 
 **RAG와 다른 점**: RAG는 검색하고 답하는 **정해진 길**을 한 번 간다. Agent는 결과를 보고 **길을 바꾼다**.
 
@@ -412,13 +418,15 @@ tool은 AI가 **부를 수 있는 기능**이다. 안에서 꼭 LLM을 쓰지는
 
 ### 💻 구현한 코드
 
-<kbd>📄 [agent/agent.py L198-214][c-loop]</kbd> <kbd>📄 [agent/agent.py L233-242][c-picked]</kbd> <kbd>📄 [agent/prompts.py L45-73][c-guides]</kbd>
+<kbd>📄 [agent/agent.py L198-214][c-loop]</kbd> <kbd>📄 [agent/agent.py L233-242][c-picked]</kbd> <kbd>📄 [agent/agent.py L264-283][c-finish]</kbd> <kbd>📄 [agent/prompts.py L45-73][c-guides]</kbd>
 
 모든 질문은 같은 순서를 지난다: **요청 유형 분류 → tool 고르기 → 실행 → 결과 확인 (최대 5번) → 답**
 
 - 요청을 4가지로 나누고, 유형마다 **쓸 수 있는 tool만** 보여 준다.
 
 - 같은 호출은 다시 실행하지 않는다. 과정은 모두 `agent_runs`에 남긴다.
+
+- tool이 실패하면 코드가 **실패 이유를 답에 붙인다**. 사용한 tool 목록도 답과 함께 보여 준다.
 
 <details>
 <summary>핵심 코드 1: 고르고, 실행하고, 멈춘다</summary>
@@ -474,7 +482,7 @@ for p in picked:
 
 <br/>
 
-**첫 번째 질문을 자세히 보면**, 검색 결과가 없자 다른 방법으로 다시 찾았다.
+첫 번째 질문은 검색 결과가 없자 **다른 방법으로 다시 찾았다**.
 
 | 순서 | AI가 고른 행동 | AI가 남긴 이유 | 결과 |
 | ---: | --- | --- | --- |
@@ -482,7 +490,7 @@ for p in picked:
 | 2 | `rag_search` | Svelte 검색 결과가 없어 비슷한 설명의 게시글도 찾아봐야 해요. | Next.js 글 |
 | 3 | 답하기 | | **근거 부족** |
 
-실행 기록 99번 중 **67번은 tool 1개로 끝났고, 32번은 2개 이상** 썼다. 관련 테스트는 **43 passed**다.
+실행 기록 99번 중 **67번은 tool 1개로 끝났고, 32번은 2개 이상** 썼다.
 
 <sub>개발 중 AI 도우미를 실행한 기록이다. API 키가 없어 실패한 6번은 뺐다.<br/>0개면 <code>rag_search</code>로 한 번 더 찾으라는 요령은 지시문에 적었고, 그렇게 할지는 AI가 고른다.</sub>
 
@@ -492,19 +500,73 @@ for p in picked:
 
 <a id="s4"></a>
 
-# 4. 검증 결과: 질문 5개
+# 4. 검증 결과: 질문 5개 중 4개가 기대한 대로 답했다
 
-**근거가 없는 질문에는 답하지 않는다.** 마지막 질문이 그 경우다.
+| 질문 | 기대한 것 | 실제 결과 | 판정 |
+| --- | --- | --- | :---: |
+| React로 만든 프로젝트 찾아줘 | React 글만 소개한다 | 5개를 소개했지만 **React Native 글 1개가 섞였다** | 🔺 |
+| RAG 챗봇에서 환각을 줄인 방법 알려줘 | 방법이 적힌 글을 근거로 답한다 | 16번 글에서 방법 2가지를 찾았다 | ✅ |
+| 댓글 피드백 정리해줘 | 댓글을 갈래로 나눈다 | 댓글 4개를 질문과 고칠 점으로 나눴다 | ✅ |
+| 본문을 어떻게 구성하면 좋을까? | 비슷한 글을 참고해 제안한다 | 비슷한 글 3개를 보고 순서를 제안했다 | ✅ |
+| **Svelte로 만든 프로젝트 있어?** | 없다고 답한다 | **근거가 부족하다고 답했다** | ✅ |
 
-| 질문 | 화면 | 결과 | 사용한 tool | 시간(초) |
-| --- | --- | --- | --- | ---: |
-| React로 만든 프로젝트 찾아줘 | 목록 | 8개 중 최신 글 5개 | `search_posts` | 4.8 |
-| RAG 챗봇에서 환각을 줄인 방법 알려줘 | 목록 | 16번 글을 근거로 답함 | `rag_search` | 6.2 |
-| 댓글 피드백 정리해줘 | 16번 글 | 고칠 점과 질문으로 나눔 | `summarize_thread` | 11.2 |
-| 본문을 어떻게 구성하면 좋을까? | 글쓰기 | 비슷한 글 3개로 구성 제안 | `rag_search` | 7.8 |
-| Svelte로 만든 프로젝트 있어? | 목록 | **근거가 부족하다고 답함** | `search_posts` → `rag_search` | 9.1 |
+<details>
+<summary>사용한 tool, 걸린 시간, 실제 답변</summary>
 
-<sub>2026-12-16, DB 사본에서 실제 AI로 실행했다. AI 문장과 시간은 실행할 때마다 조금 다르다.</sub>
+**1. React로 만든 프로젝트 찾아줘** (`search_posts`, 4.8초)
+
+> React 프로젝트 8개 중 최신 글 5개를 소개해요.
+>
+> - TodoFlow v2 — React로 다시 만든 할 일 관리 앱: 실패하면 체크 상태를 되돌려요
+> - TypingRace: 친구와 겨루는 타자 연습 게임: 한글 조합 중 오답 판정을 해결했어요
+> - 실시간 협업 칸반 보드 (React + Socket.IO): 변경 버전으로 동시 수정 충돌을 막아요
+> - RunLog: React Native 러닝 기록 앱: GPS 수집을 조절해 배터리 소모를 줄여요
+> - React 개발 블로그 겸 포트폴리오 (Gatsby): 글을 푸시하면 자동으로 빌드·배포해요
+
+**2. RAG 챗봇에서 환각을 줄인 방법 알려줘** (`rag_search`, 6.2초)
+
+> 검색 결과의 최고 유사도가 기준보다 낮으면 근거가 부족하다고 답하게 했어요. 답변에 참고 문서와 페이지도 표시해 사용자가 내용을 검증할 수 있게 했어요.
+
+**3. 댓글 피드백 정리해줘** (16번 글에서 물음, `summarize_thread`, 11.2초)
+
+> 댓글은 청크 크기와 문서 변경 시 임베딩 비용에 관한 질문, 근거 부족 기준값 실험을 발표에 추가하라는 제안이 있었어요.
+>
+> **질문**
+>
+> - minji_os님은 청크를 줄였을 때 답이 짧아지거나 맥락이 끊기는지 물었고, ai_seoyeon님은 overlap을 두고 같은 문서의 청크를 이어 context에 넣었다고 답했어요.
+> - jun_backend님은 문서를 바꿀 때마다 임베딩을 다시 만드는지와 비용을 물었어요.
+>
+> **고칠 점**
+>
+> - jungle_coach님은 근거 부족 기준값을 정한 실험 결과를 발표에 포함하면 좋겠다고 제안했어요.
+
+**4. 본문을 어떻게 구성하면 좋을까?** ("회의록 챗봇" 글을 쓰며 물음, `rag_search`, 7.8초)
+
+> 문서 수집부터 답변 생성까지의 흐름을 순서대로 설명하고, 검색 품질을 높이기 위해 고민하거나 개선한 점을 덧붙이면 좋아요.
+>
+> - 날짜와 참석자를 보여 주는 회의록 RAG 챗봇: 회의별 날짜와 참석자 표시를 설명해요
+> - 강의 자료로 답하는 RAG Q&A 챗봇: 수집부터 답변까지 단계를 나눠요
+> - 팀 문서로 답하는 사내 위키 봇: 검색 문제와 개선 방법을 보여 줘요
+>
+> **구성 순서**
+>
+> - 회의록 수집과 날짜·참석자 등 메타데이터 저장
+> - 문서 분할과 임베딩 생성
+> - 질문과 관련 회의를 검색하는 방식
+> - 검색 결과를 바탕으로 답변을 생성하는 방식
+>
+> **고민과 개선**
+>
+> - 비슷한 회의가 많을 때 관련 회의를 찾는 문제
+> - 최신 회의를 먼저 보여 주기 위해 적용한 방법
+
+**5. Svelte로 만든 프로젝트 있어?** (`search_posts` → `rag_search`, 9.1초)
+
+> 관련 게시글이 부족해서 확실하게 답하기 어려워요. 찾은 글이 질문과 충분히 비슷하지 않았어요. 다른 키워드로 물어보거나 검색해 보세요.
+
+</details>
+
+<sub>2026-12-16, DB 사본에서 실제 AI로 실행했다. AI 문장과 시간은 실행할 때마다 조금 다르다.<br/>1번은 "React"라는 낱말로 찾아 "React Native"도 함께 나왔다.</sub>
 
 <kbd>[다음: 배운 점과 한계 ▶](#s5)</kbd>
 
@@ -514,9 +576,22 @@ for p in picked:
 
 # 5. 배운 점과 한계
 
-<!-- TODO: 직접 말한 내용으로만 쓴다 -->
+## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> 배운 점: MCP는 처음 생각과 달랐다
 
-<!-- TODO: 한계점과 개선 아이디어, 문제 → 해결 정리 -->
+| 처음 생각 | 만들어 보고 알게 된 것 |
+| --- | --- |
+| MCP를 구현하려면 **서버를 만들어야** 한다 | tool을 **같은 모양으로 만들면** Agent가 직접 부를 수 있다 |
+| tool 안에서는 **LLM이 일한다** | 꼭 그렇지 않다. 8개 중 **4개는 LLM 없이** 글을 찾는다 |
+
+<br/>
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> 한계와 개선할 점
+
+| 한계 | 개선한다면 |
+| --- | --- |
+| "그중에 첫 번째 글은?"처럼 **이어지는 질문**을 이해하지 못한다 | 앞의 대화를 함께 보낸다 |
+| 유사도 기준을 **질문 26개로만** 정했다 | 실제 사용자의 질문을 모아 다시 실험한다 |
+| **다른 AI 앱**은 이 tool을 쓸 수 없다 | MCP 서버로 연다 |
 
 ---
 
@@ -526,66 +601,88 @@ for p in picked:
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> 실행 방법과 환경 변수
 
-**설치와 실행** (Windows PowerShell)
+Windows PowerShell에서 위에서 아래로 실행한다.
 
 ```powershell
+# 1. 내려받기
+git clone -b RyuSunwoo/ai_forum https://github.com/9192o/week16-ai-forum.git
+cd week16-ai-forum
+
+# 2. 설치하기
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy .env.example .env        # OPENAI_API_KEY를 채운다
-python seed/load_seed.py      # 예시 글, 요약, 임베딩을 넣는다
-flask run                     # http://localhost:5000
+
+# 3. 설정 파일 만들기: 만든 .env를 열어 API 키를 넣는다
+copy .env.example .env
+
+# 4. 예시 글 33개 넣기: 키가 있으면 AI 요약까지 만들어 1분쯤 걸린다
+python seed/load_seed.py
+
+# 5. 실행하고 http://localhost:5000 열기
+flask run
 ```
 
-API 키가 없어도 게시판은 동작한다. AI 기능만 쓸 수 없다.
+**API 키가 없어도 게시판은 쓸 수 있다.** 키를 나중에 넣었다면 4번과 5번을 다시 실행한다.
 
-| 환경 변수 | 뜻 | 기본값 |
+**환경 변수**: `.env`에 적는다. **API 키만 넣고** 나머지는 그대로 두면 된다.
+
+| 이름 | 무엇인가 | 기본값 |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | OpenAI API 키 | 없음 (AI 기능 꺼짐) |
-| `OPENAI_CHAT_MODEL` | 답변 모델 | `gpt-6-luna` |
-| `OPENAI_EMBEDDING_MODEL` | 임베딩 모델 | `text-embedding-3-large` |
-| `DATABASE_PATH` | SQLite 파일 위치 | `instance/board.db` |
+| `OPENAI_API_KEY` | OpenAI API 키 | 없음 (**AI 기능만 꺼진다**) |
+| `OPENAI_CHAT_MODEL` | 답변을 만드는 모델 | `gpt-6-luna` |
+| `OPENAI_EMBEDDING_MODEL` | 글의 뜻을 숫자로 바꾸는 모델 | `text-embedding-3-large` |
+| `DATABASE_PATH` | 글을 저장하는 파일 | `instance/board.db` |
 
-**테스트**: `python -m unittest discover -s tests -t .` → **127 passed**
+**테스트 실행**: `python -m unittest discover -s tests -t .`
 
 <br/>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> API 목록
 
-| 메서드 | 주소 | 하는 일 |
-| --- | --- | --- |
-| GET | `/api/posts` | 목록, 검색(`q`, `tags`, `page`) |
-| GET | `/api/posts/popular` | 인기 글 |
-| GET | `/api/posts/<id>` | 글 상세 |
-| POST | `/api/posts` | 글 저장 |
-| POST | `/api/posts/<id>/comments` | 댓글 저장 |
-| POST · DELETE | `/api/posts/<id>/like` | 좋아요, 취소 |
-| GET | `/api/tags` | 자주 쓰는 태그 |
-| POST | `/api/posts/<id>/summary` | AI 요약 |
-| POST | `/api/draft` | 링크로 AI 초안 만들기 |
-| POST | `/api/rag/ask` | RAG로 답하기 |
-| POST | `/api/agent/run` | AI 도우미, AI 검토 |
-| GET | `/api/health` | 서버 상태 |
+<table>
+  <tr><th>기능</th><th>메서드</th><th>주소</th><th>하는 일</th></tr>
+  <tr><td rowspan="5"><b>게시글</b></td><td>GET</td><td><code>/api/posts</code> ⭐</td><td>목록, 검색(<code>q</code>, <code>tags</code>, <code>page</code>)</td></tr>
+  <tr><td>GET</td><td><code>/api/posts/&lt;id&gt;</code> ⭐</td><td>글 상세</td></tr>
+  <tr><td>POST</td><td><code>/api/posts</code> ⭐</td><td>글 저장</td></tr>
+  <tr><td>GET</td><td><code>/api/posts/popular</code></td><td>인기 글</td></tr>
+  <tr><td>GET</td><td><code>/api/tags</code></td><td>자주 쓰는 태그</td></tr>
+  <tr><td rowspan="2"><b>댓글과 좋아요</b></td><td>POST</td><td><code>/api/posts/&lt;id&gt;/comments</code> ⭐</td><td>댓글 저장</td></tr>
+  <tr><td>POST · DELETE</td><td><code>/api/posts/&lt;id&gt;/like</code></td><td>좋아요, 취소</td></tr>
+  <tr><td rowspan="4"><b>AI</b></td><td>POST</td><td><code>/api/agent/run</code> ⭐</td><td>AI 도우미, AI 검토</td></tr>
+  <tr><td>POST</td><td><code>/api/rag/ask</code> ⭐</td><td>Agent 없이 RAG로만 답하기</td></tr>
+  <tr><td>POST</td><td><code>/api/posts/&lt;id&gt;/summary</code></td><td>AI 요약</td></tr>
+  <tr><td>POST</td><td><code>/api/draft</code></td><td>링크로 AI 초안 만들기</td></tr>
+  <tr><td><b>서버</b></td><td>GET</td><td><code>/api/health</code></td><td>서버 상태 확인</td></tr>
+</table>
+
+<sub>⭐ 과제의 필수 API 6개</sub>
 
 <br/>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> 데이터 구조
 
-| 테이블 | 담는 것 |
-| --- | --- |
-| `posts` | 글, AI 요약, 좋아요 수 |
-| `comments` | 댓글 |
-| `tags`, `post_tags` | 태그, 글과 태그의 연결 |
-| `chunks` | 글과 댓글의 조각, 임베딩 |
-| `agent_runs` | Agent가 판단한 과정과 답 |
-| `tool_logs` | tool 호출의 입력, 출력, 성공 여부, 걸린 시간 |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/data-model-dark.png">
+  <img src="images/data-model.png" alt="SQLite 테이블 7개의 관계. 글(posts) 하나에 댓글(comments), 글과 태그 연결(post_tags), RAG용 조각(chunks)이 여러 개 이어진다. 태그(tags)는 글과 태그 연결을 거쳐 글과 이어지고, 댓글 하나에서도 조각이 나온다. Agent 기록은 따로 남긴다. 질문 한 번(agent_runs)에 tool 호출(tool_logs)이 여러 개 이어진다" width="100%">
+</picture>
+
+- **글이 중심이다.** 글 하나에 댓글과 태그가 여러 개 이어진다. 태그는 여러 글이 함께 쓰므로 연결 테이블을 따로 둔다.
+
+- **RAG는 조각에서 찾는다.** 글과 댓글을 나눠, 뜻을 담은 숫자와 함께 저장한다.
+
+- **Agent는 과정을 남긴다.** 질문마다 판단한 과정과 답, 부른 tool을 기록한다. 답이 이상하면 어디서 틀렸는지 찾을 수 있다.
+
+<sub>번호 칸(`id`)을 포함한 전체 칸은 [schema.sql][c-schema]에 있다.</sub>
 
 [repo-sha]: https://github.com/9192o/week16-ai-forum/tree/5439c0de6009d8e8f8c5bad2c23327e45ddca42b
 [c-registry]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/mcp_tools/registry.py#L168-L197
 [c-get-post]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/mcp_tools/get_post.py#L6-L19
 [c-loop]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/agent.py#L198-L214
 [c-picked]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/agent.py#L233-L242
+[c-finish]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/agent.py#L264-L283
 [c-guides]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/prompts.py#L45-L73
 [c-chunker]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/rag/chunker.py
 [c-retrieve]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/rag/retriever.py#L83-L108
 [c-rag-search]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/mcp_tools/rag_search.py#L28-L36
+[c-schema]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/schema.sql
