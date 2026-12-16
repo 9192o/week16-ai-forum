@@ -6,6 +6,7 @@ import click
 from flask import Flask, abort, render_template, request, session
 
 from . import db
+from .agent import agent_api
 from .gemini import gemini_check
 from .rag_answer import rag_ask, rag_ask_api
 from .rag_compare import rag_compare_tags
@@ -42,6 +43,7 @@ def create_app(config=None):
     app.add_url_rule("/api/posts", view_func=list_posts)
     app.add_url_rule("/api/posts", view_func=create_post, methods=["POST"])
     app.add_url_rule("/api/rag/ask", view_func=rag_ask_api, methods=["POST"])
+    app.add_url_rule("/api/agent", view_func=agent_api, methods=["POST"])
     app.add_url_rule("/api/posts/<int:post_id>", view_func=get_post)
     app.add_url_rule("/api/posts/<int:post_id>", endpoint="update_post", view_func=create_post, methods=["PUT"])
     app.add_url_rule("/api/posts/<int:post_id>", view_func=delete_post, methods=["DELETE"])

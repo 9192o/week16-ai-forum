@@ -142,3 +142,7 @@ a.primary { border-radius: 0.45rem; padding: 0.45rem 0.75rem; text-decoration: n
 .secondary-link { color: #23563e; text-underline-offset: 0.2em; }
 #post-status:empty { display: none; }
 #no-comments[hidden] { display: none; }
+
+.agent-answer {
+    white-space: pre-wrap;
+}

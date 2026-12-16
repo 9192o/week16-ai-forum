@@ -12,12 +12,12 @@ SQLite → export-rag → rag_documents.json
                                   rag_embedding_cache.sqlite3
 
 질문 처리
-게시판 질문 → POST /api/rag/ask → Gemini 질문 임베딩
+목록 질문 → POST /api/agent → 게시판 질문 답변으로 분류 → Gemini 질문 임베딩
            → SQLite로 활성 글 확인 → 로컬 인덱스에서 유사도 상위 5개
            → 근거 선별 → Gemini 답변 생성 → 출처 검증 → 화면 표시
 ```
 
-Flask는 임베딩 벡터와 조각 정보를 로컬 JSON 파일에 저장합니다. 검색할 때는 Python이 이 파일을 읽고 활성 게시글의 벡터를 모두 비교합니다. 현재 데이터는 게시글 30건과 조각 448개입니다. 이 스냅숏에는 활성 댓글이 없었으므로 448개는 모두 본문 조각입니다.
+Flask는 임베딩 벡터와 조각 정보를 로컬 JSON 파일에 저장합니다. 검색할 때는 Python이 이 파일을 읽고 활성 게시글의 벡터를 모두 비교합니다. Day 3 실측에 사용한 스냅숏은 게시글 30건과 조각 448개입니다. 이 스냅숏에는 활성 댓글이 없었으므로 448개는 모두 본문 조각입니다.
 
 ## 1. SQLite에서 검색 문서 내보내기
 
@@ -87,14 +87,14 @@ Gemini의 `gemini-embedding-2` 모델을 호출해 조각마다 768개 숫자를
 
 ## 5. 답변 생성과 출처 표시
 
-목록 하단의 질문 폼은 `POST /api/rag/ask`에 `{"question": "..."}`을 보냅니다. Flask는 문자열 질문에서 앞뒤 공백을 제거하고, 빈 문자열과 1,000자를 넘는 질문을 거부합니다.
+목록 하단의 질문 폼은 `POST /api/agent`로 보냅니다. 게시판 질문으로 분류되면 Agent가 기존 RAG 검색과 `answer_ranked()`를 호출합니다. RAG만 직접 실행하려면 `POST /api/rag/ask`에 `{"question":"..."}`을 보내거나 `rag-ask` CLI를 사용합니다. Flask는 질문의 앞뒤 공백을 제거하고, 빈 질문과 1,000자를 넘는 질문을 거부합니다. [Agent 연결 흐름](agent.md)
 
 1. 검색 결과 중 코사인 점수가 `0.70` 이상이고 해당 글이 활성 상태인 조각을 근거 후보로 고릅니다. 후보가 없으면 답변 생성 호출을 생략합니다.
 2. 질문과 후보 조각의 ID, 제목, 소제목, 원문 텍스트를 `gemini-3.1-flash-lite`에 전달합니다. 모델에는 제공된 근거로 한국어 답변을 만들고, 근거가 충분한지와 실제 사용한 조각 ID를 JSON으로 반환하도록 요청합니다.
 3. Flask는 응답 형식을 확인합니다. 모델이 근거 부족이라고 답했거나 반환한 ID가 후보에 없으면 근거 부족 안내와 빈 출처를 반환합니다. 답변 생성 중 후보 게시글이 삭제됐는지도 다시 확인합니다.
 4. 인용한 조각을 게시글 ID로 묶습니다. 브라우저는 답변 아래에 게시글 번호와 제목, 상세 링크, 외부 원문 링크를 표시합니다. 같은 글에서 여러 조각을 인용해도 출처는 한 번 표시합니다.
 
-성공 응답에는 `sufficient`, `answer`, `sources`가 들어갑니다. 근거 부족도 정상 응답이며 `sufficient: false`와 빈 출처 배열로 구분합니다. 잘못된 질문은 `400`, Gemini 요청이나 응답 처리 오류는 `502`, 인덱스 읽기 오류는 `503`으로 처리합니다. [답변 API와 CLI](backend/rag_answer.py) · [질문 화면 JavaScript](frontend/static/rag_ask.js)
+직접 RAG API의 성공 응답에는 `sufficient`, `answer`, `sources`가 들어갑니다. 근거 부족도 정상 응답이며 `sufficient: false`와 빈 출처 배열로 구분합니다. 잘못된 질문은 `400`, Gemini 요청이나 응답 처리 오류는 `502`, 인덱스 읽기 오류는 `503`으로 처리합니다. [답변 API와 CLI](backend/rag_answer.py) · [현재 질문 화면 JavaScript](frontend/static/rag_ask.js)
 
 ## 6. 게시판 변경과 검색 반영
 

@@ -40,14 +40,15 @@
         <nav class="page-links" id="page-links" aria-label="페이지 번호"></nav>
         <section class="detail-panel rag-panel" aria-labelledby="rag-heading">
             <h2 id="rag-heading">게시판 AI 도우미</h2>
-            <form id="rag-form" action="{{ url_for('rag_ask_api') }}">
+            <form id="rag-form" action="{{ url_for('agent_api') }}">
                 <div class="form-field">
-                    <label for="rag-question">게시글에 대해 질문하기</label>
+                    <label for="rag-question">게시글 질문, 중복 확인, 글쓰기 보조, 댓글 요약</label>
                     <textarea id="rag-question" name="question" rows="2" maxlength="1000" required></textarea>
                 </div>
                 <button type="submit" class="primary">질문하기</button>
             </form>
-            <p id="rag-response" role="status"></p>
+            <p id="rag-response" class="agent-answer" role="status"></p>
+            <p id="rag-tools"></p>
             <div id="rag-references" hidden>
                 <h3>참고 게시글</h3>
                 <ul id="rag-sources"></ul>

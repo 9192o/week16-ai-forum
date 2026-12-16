@@ -2,6 +2,7 @@
 {% block title %}{{ "게시글 수정" if post else "글쓰기" }}{% endblock %}
 {% block script %}
     <script type="module" src="{{ url_for('static', filename='post_create.js') }}"></script>
+    {% if not post %}<script type="module" src="{{ url_for('static', filename='draft_check.js') }}"></script>{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -35,11 +36,26 @@
                     </div>
                     <div class="form-actions">
                         <button class="primary" type="submit">저장</button>
+                        {% if not post %}
+                            <button id="draft-check" type="button" data-url="{{ url_for('agent_api') }}">AI로 점검</button>
+                        {% endif %}
                         {% if post %}<a class="secondary-link" href="{{ url_for('post_detail_page', post_id=post.id) }}">취소</a>{% endif %}
                         <p id="save-status" role="status"></p>
                     </div>
                 </fieldset>
             </form>
+            {% if not post %}
+                <section class="draft-check-result" aria-labelledby="draft-check-heading" hidden>
+                    <h2 id="draft-check-heading">AI 점검 결과</h2>
+                    <p id="draft-check-status" class="agent-answer" role="status"></p>
+                    <p id="draft-check-suggestions" class="agent-answer"></p>
+                    <div id="draft-check-references" hidden>
+                        <h3>참고 게시글</h3>
+                        <ul id="draft-check-sources"></ul>
+                    </div>
+                    <p id="draft-check-tools"></p>
+                </section>
+            {% endif %}
         </section>
         <noscript>게시글을 작성하려면 JavaScript를 켜 주세요.</noscript>
     </main>
