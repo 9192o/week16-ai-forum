@@ -2,22 +2,10 @@
 
 <img src="images/cover.png" alt="정글 포트폴리오, AI 게시판 도우미. 게시판에 근거가 있을 때만 답합니다. 류선우, 크래프톤 정글 16주차. 질문 말풍선에 나침반이 그려진 답 말풍선이 겹쳐 있다" width="100%">
 
-> 크래프톤 정글 16주차 과제 · 류선우
->
-> **목표**: 게시판에 **근거가 있을 때만 답하는** AI 도우미를 만든다.
->
-> <sub>코드 기준: branch `RyuSunwoo/ai_forum`, 커밋 [`5439c0d`][repo-sha]</sub>
-
-<kbd>[발표 시작 ▶](#s1)</kbd>
-
----
-
-<a id="s1"></a>
-
-# 1. 프로젝트 소개
-
+</br>
 프로젝트를 시작할 때는 **좋은 레퍼런스를 많이 보는 것**이 중요하다. 다른 사람과 의견까지 나누면 더 좋다. 그래서 이 게시판을 만들었다.
 
+</br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/intro-box-dark.png">
   <img src="images/intro-box.png" alt="정글 포트폴리오: 프로젝트를 올리고 댓글로 의견을 나누는 게시판이다. AI 도우미: 찾는 프로젝트를 게시글에서 찾아 주고, 올리기 전에 비슷한 프로젝트가 있는지 확인한다. 원칙: AI는 게시판에 근거가 있을 때만 답한다." width="100%">
@@ -29,9 +17,7 @@
 
 <a id="tech"></a>
 
-<br/>
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> 사용 기술
+# 1. 사용 기술
 
 Python 3.14 · Flask 3.1 · SQLite · JavaScript · OpenAI API (`gpt-6-luna`, `text-embedding-3-large`)
 
@@ -144,6 +130,8 @@ AI 도우미(챗봇)는 모든 화면에서 열 수 있다. 질문하면 답, �
 ### 사용자 질문 → Agent(무엇을 할지 정한다) → MCP tool(실행한다) → RAG(뜻이 비슷한 글을 찾는다)
 
 **tool**은 AI가 부를 수 있는 기능이다. RAG는 뜻으로 찾는 tool(`rag_search`)에서 쓰인다.
+
+<sub>코드 링크는 커밋 [`5439c0d`][repo-sha] 기준이다.</sub>
 
 <br/>
 
