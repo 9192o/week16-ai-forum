@@ -3,3 +3,4 @@ psycopg[binary]>=3.2
 python-dotenv>=1.0
 anthropic>=2.20
 sentence-transformers>=6.3
+mcp>=2.3
