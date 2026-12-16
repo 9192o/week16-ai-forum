@@ -141,13 +141,11 @@ RAG는 Agent가 뜻으로 찾는 tool(`rag_search`)을 골랐을 때 쓰인다.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> RAG · 근거가 없으면 답하지 않는다
 
-> **핵심 질문**: 〈 〉
+> **핵심 질문**: 관련 글이 없을 때, AI가 지어내지 않게 하려면 어떻게 하는가?
 >
-> **구현한 부분**: 〈 〉
+> **구현한 부분**: 글을 조각내고 뜻으로 찾는 검색 `retrieve()`, 두 번의 근거 확인
 >
-> **필요한 이유**: 〈개념 정리의 한계〉
-
-<!-- TODO: 위치 그림(where-rag), 유사도 점수가 겹치는 그래프. Svelte 질문은 점수 0.481로 기준 0.379를 통과했고 Agent의 확인 단계에서 근거 부족이 됐다 -->
+> **필요한 이유**: 검색은 관련 글이 없어도 가장 가까운 글을 항상 찾아온다. **쓸 만한 근거인지 확인**해야 한다.
 
 <kbd>[🧪 결과로 ▼](#rag-result)</kbd>
 
@@ -155,26 +153,94 @@ RAG는 Agent가 뜻으로 찾는 tool(`rag_search`)을 골랐을 때 쓰인다.
 
 ### 📖 개념 정리
 
-| 정의 | 장점 | 한계 |
-| --- | --- | --- |
-| 〈 〉 | 〈 〉 | 〈 〉 |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/concept-rag-dark.png">
+  <img src="images/concept-rag.png" alt="RAG는 먼저 찾고, 찾은 글만 보고 답하는 방법이다. 장점: AI가 배운 적 없는 우리 게시글로 답하고, 출처를 보여 준다. 한계: 관련 글이 없어도 가장 가까운 글을 항상 찾아온다. 해결: 쓸 만한 근거인지 코드가 한 번, AI가 한 번 확인한다" width="100%">
+</picture>
+
+**이 프로젝트에서 쓰인 곳**: AI 도우미가 **뜻으로 글을 찾을 때**(`rag_search`) 쓴다. "재고가 마이너스가 되는 것"을 물으면, "마이너스"라는 낱말이 없는 재고 동시성 글을 찾는다.
 
 <br/>
 
 ### 💻 구현한 코드
 
-〈코드 링크. 핵심 코드와 설명은 접는다〉
+<kbd>📄 [rag/chunker.py][c-chunker]</kbd> <kbd>📄 [rag/retriever.py L83-108][c-retrieve]</kbd> <kbd>📄 [mcp_tools/rag_search.py L28-36][c-rag-search]</kbd>
+
+- **저장할 때**: 글과 댓글을 최대 500자 조각으로 나누고, 뜻을 숫자로 바꿔 둔다 (글 33개 → 조각 68개).
+
+- **질문할 때**: 질문도 숫자로 바꿔 모든 조각과 비교하고, 가장 비슷한 **5개**를 고른다.
+
+<details>
+<summary>핵심 코드 1: 점수가 낮으면 근거 부족으로 본다</summary>
+
+```python
+hits = top_k(scored, k)                         # 1. 비슷한 순서로 5개
+best = hits[0].score if hits else None          # 2. 가장 높은 점수
+insufficient=best is None or best < min_score,  # 3. 기준(0.379)보다 낮으면 근거 부족
+```
+
+<sub>`retrieve()`에서 핵심 줄만 옮기고 번호를 달았다.</sub>
+
+- 1번은 관련 글이 없어도 5개를 돌려준다. 그래서 3번이 필요하다.
+
+- 기준 0.379는 감이 아니라 **질문 26개로 실험해** 정했다.
+
+</details>
+
+<details>
+<summary>핵심 코드 2: 근거가 없으면 글을 주지 않고, 답도 막는다</summary>
+
+```python
+# 첫 번째 확인: rag_search
+"passages": [] if found.insufficient else [...]
+
+# 두 번째 확인: Agent의 finish()
+insufficient = not decision["sufficient"] or not (answer or sections) or (needs_source and not refs)
+```
+
+<sub>`passages`에 담는 내용은 `[...]`로 줄였다.</sub>
+
+- 첫 번째: 점수가 낮으면 글 내용을 AI에게 주지 않는다. **관련 없는 글로 답을 지어내지 않게** 한다.
+
+- 두 번째: AI가 읽고 답이 없다고 하거나 출처가 없으면 **근거 부족**으로 답한다.
+
+</details>
 
 <a id="rag-result"></a>
 
 <br/>
 
-### 🧪 결과
+### 🧪 결과: 점수를 통과해도 답이 없으면 답하지 않는다
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/flow-insufficient-dark.png">
   <img src="images/flow-insufficient.png" alt="Svelte로 만든 프로젝트 있어?라고 묻자 게시글 검색과 의미 검색을 한 뒤, 9.1초 만에 근거가 부족하다고 답한다. 가장 가까운 글 하나는 따로 보여 주고 답변의 근거로 쓰지 않았다고 밝힌다" width="100%">
 </picture>
+
+<br/>
+
+| 확인 | 누가 | 결과 |
+| --- | --- | --- |
+| 점수가 0.379 이상인가? | 코드 | Next.js 글 0.481 → 통과 |
+| 질문에 맞는 글인가? | AI | Svelte 글이 아님 → **근거 부족** |
+
+<sub>화면의 "유사도 낮음"은 점수가 아니라, 근거로 쓰지 않은 글에 붙이는 표시다.</sub>
+
+<details>
+<summary>왜 두 번 확인하는가: 점수만으로는 나눌 수 없었다</summary>
+
+| 질문 | 개수 | 최저 | 가운데 | 최고 |
+| --- | ---: | ---: | ---: | ---: |
+| 답이 있는 질문 | 14 | 0.308 | 0.481 | 0.622 |
+| 답이 없는 질문 | 12 | 0.252 | 0.304 | 0.536 |
+
+점수가 겹쳐서 가장 잘 나눠도 26개 중 **2개가 틀린다**.
+
+<sub>`python -m experiments.similarity_threshold`의 결과다. 값은 실행할 때마다 조금 다르다.</sub>
+
+</details>
+
+관련 테스트는 **38 passed**다.
 
 <kbd>[다음: MCP tool ▶](#mcp)</kbd>
 
@@ -297,6 +363,13 @@ tool은 AI가 **부를 수 있는 기능**이다. 안에서 꼭 LLM을 쓰지는
 
 ### 🧪 결과: 잘못된 호출 4개를 모두 막고 기록했다
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/flow-invalid-call-dark.png">
+  <img src="images/flow-invalid-call.png" alt="python -m mcp_tools로 get_post에 숫자 대신 글자 1을 보낸 결과. Registry.call()의 등록 확인은 통과하고 입력 검증에서 멈춰 tool을 실행하지 않는다. ok는 false, 코드는 invalid_input이고 정수 형식이어야 한다는 이유를 응답으로 돌려준다. 실패한 호출도 tool_logs에 285번 줄로 남는다" width="100%">
+</picture>
+
+<br/>
+
 | 잘못된 호출 | 돌아온 이유 | 오류 코드 |
 | --- | --- | --- |
 | `get_post`에 숫자 대신 글자 `"1"` | 정수 형식이어야 해요 | `invalid_input` |
@@ -392,9 +465,16 @@ for p in picked:
 
 <br/>
 
-### 🧪 결과: 검색 결과가 없자 다른 방법으로 다시 찾았다
+### 🧪 결과: 요청을 나누고, 결과를 보며 tool을 고른다
 
-질문: "Svelte로 만든 프로젝트 있어?"
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/flow-request-types-dark.png">
+  <img src="images/flow-request-types.png" alt="AI 도우미에 넣은 질문 4개와 Agent가 나눈 요청 유형, 고른 tool. Svelte로 만든 프로젝트를 찾는 질문은 board_qa로 나누고 search_posts와 rag_search를 차례로 쓴다. 댓글 피드백 정리는 comment_summary로 나누고 summarize_thread를, 비슷한 프로젝트가 있는지 묻는 질문은 duplicate_check로 나누고 detect_duplicate를, 태그 추천은 writing_help로 나누고 suggest_tags를 쓴다" width="100%">
+</picture>
+
+<br/>
+
+**첫 번째 질문을 자세히 보면**, 검색 결과가 없자 다른 방법으로 다시 찾았다.
 
 | 순서 | AI가 고른 행동 | AI가 남긴 이유 | 결과 |
 | ---: | --- | --- | --- |
@@ -506,3 +586,6 @@ API 키가 없어도 게시판은 동작한다. AI 기능만 쓸 수 없다.
 [c-loop]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/agent.py#L198-L214
 [c-picked]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/agent.py#L233-L242
 [c-guides]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/agent/prompts.py#L45-L73
+[c-chunker]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/rag/chunker.py
+[c-retrieve]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/rag/retriever.py#L83-L108
+[c-rag-search]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/mcp_tools/rag_search.py#L28-L36
