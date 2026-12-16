@@ -4,7 +4,9 @@ from time import monotonic, sleep
 import pytest
 from fastapi.testclient import TestClient
 
-from app import chunking, db, rag_index
+from app import db
+from app.rag import chunking
+from app.rag import index as rag_index
 from app.main import app
 
 

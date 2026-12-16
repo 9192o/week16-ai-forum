@@ -3,8 +3,8 @@ from typing import Annotated, NoReturn
 from fastapi import APIRouter, Body, HTTPException
 from openai import APIConnectionError, APIError, APITimeoutError
 
-from ..rag_answer import answer_question
-from ..rag_search import IndexNotReadyError, search_with_fallback
+from ..rag.answer import answer_question
+from ..rag.search import IndexNotReadyError, search_with_fallback
 from ..schemas import (
     AskRequest,
     AskResponse,

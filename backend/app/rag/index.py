@@ -8,8 +8,8 @@ from threading import Event
 from uuid import uuid4
 
 from .chunking import MAX_CHUNK_TOKENS, chunk_comment, chunk_post
-from .db import connect_db
-from .model_clients import EMBEDDING_MODEL_ID, EMBEDDING_MODEL_URL, embed_text
+from ..db import connect_db
+from ..model_clients import EMBEDDING_MODEL_ID, EMBEDDING_MODEL_URL, embed_text
 
 # Bump this when the chunk boundaries or embedding input format change.
 CHUNKING_VERSION = 1

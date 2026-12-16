@@ -3,8 +3,8 @@ from datetime import date
 from sqlite3 import Connection
 from typing import Literal
 
-from .db import connect_db
-from .schemas import CommentDetail, PostDetail, PostSummary
+from ..db import connect_db
+from ..schemas import CommentDetail, PostDetail, PostSummary
 
 
 def list_post_rows(

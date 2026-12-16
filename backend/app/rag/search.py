@@ -6,11 +6,11 @@ from sqlite3 import Connection
 import numpy as np
 from openai import APIConnectionError, APITimeoutError
 
-from .db import connect_db
-from .model_clients import embed_text
-from .post_queries import list_post_rows
-from .rag_index import is_index_ready
-from .schemas import SearchResponse, SearchResultCard, SourceExcerpt
+from ..db import connect_db
+from ..model_clients import embed_text
+from ..forum.post_queries import list_post_rows
+from .index import is_index_ready
+from ..schemas import SearchResponse, SearchResultCard, SourceExcerpt
 
 MIN_SIMILARITY = 0.5
 

@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .db import connect_db
 from .mcp_server import TOOLS
-from .rag_index import run_index_worker
+from .rag.index import run_index_worker
 from .routers.comments import router as comments_router
 from .routers.posts import router as posts_router
 from .routers.rag import ASK_RESPONSE_EXAMPLES, SEARCH_RESPONSE_EXAMPLES

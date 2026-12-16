@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
-import type { CommentDetail } from "../types/post";
+import type { CommentDetail } from "./types";
 
 interface CommentSectionProps {
     postId: number;

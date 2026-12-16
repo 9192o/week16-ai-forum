@@ -4,14 +4,14 @@ from json import dumps
 from pydantic import BaseModel, ConfigDict, Field
 
 from .chunking import code_spans, fitting_prefix_end
-from .model_clients import (
+from ..model_clients import (
     ANSWER_MAX_TOKENS,
     answer_context_size,
     count_answer_tokens,
     generate_answer,
 )
-from .rag_search import MIN_SIMILARITY, ScoredChunk, read_source_text, scored_search
-from .schemas import (
+from .search import MIN_SIMILARITY, ScoredChunk, read_source_text, scored_search
+from ..schemas import (
     AnswerItem,
     AnswerKind,
     AnswerStatus,

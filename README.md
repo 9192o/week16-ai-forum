@@ -18,8 +18,8 @@ Windows에서는 Docker Desktop의 WSL 2 Linux 엔진과 NVIDIA GPU가 필요하
 
 ```cmd
 docker compose up --build -d --wait
-docker compose exec web python -m app.seed_cs1qa /data/forum.sqlite3
-docker compose exec web python -m app.rag_index
+docker compose exec web python -m app.forum.seed_cs1qa /data/forum.sqlite3
+docker compose exec web python -m app.rag.index
 ```
 
 게시판은 `http://127.0.0.1:8000/`, Swagger는 `http://127.0.0.1:8000/docs`에서 연다. 같은 포트를 쓰는 앱이 있으면 CMD에서 `set FORUM_PORT=18000`을 실행하고 그 포트로 접속한다. SQLite는 `forum-data` 볼륨에 저장된다. 기존 볼륨으로 다시 시작할 때는 첫 명령만 실행한다. 초기 인덱스 준비 중에는 키워드 검색을 사용할 수 있다. 적재가 중단되면 인덱스 명령을 다시 실행해 저장된 벡터부터 이어 간다.
@@ -72,7 +72,7 @@ Vite는 `/api` 요청을 백엔드로 전달한다. 프런트엔드 타입 검�
 `backend/`에서 아래 명령을 실행하면 CS1QA의 한국어 원본 문답을 내려받아 `db/forum.seed.sqlite3`를 생성한다. 앱에서 사용하려면 마지막 인자로 `../db/forum.sqlite3`를 지정한다. 게시글이 있는 DB에는 추가로 적재하지 않는다.
 
 ```powershell
-uv run --no-sync python -m app.seed_cs1qa
+uv run --no-sync python -m app.forum.seed_cs1qa
 ```
 
 학생 질문을 게시글로, 조교 답변을 댓글로 저장한다. 제목은 질문 첫 줄에서 만들고, 본문에는 질문과 실습·과제 번호, 원본 코드를 넣는다. 태그는 `python`과 원본 질문 유형이다. 원본에 작성 시각이 없어 실습·과제 순으로 2026년 11월 1일 UTC부터 데모용 게시글 시각을 배정하고, 댓글 시각은 해당 게시글의 1~12분 뒤로 잡는다. 같은 원본을 다시 적재하면 같은 시각이 생성된다.
@@ -83,7 +83,14 @@ uv run --no-sync python -m app.seed_cs1qa
 
 | 경로 | 역할 |
 | --- | --- |
-| `frontend/` | React·TypeScript 화면과 Vite 개발 서버 설정 |
-| `backend/` | FastAPI 앱, SQLite 연결 코드, Python 의존성 |
+| `frontend/src/forum/` | 게시글 목록·상세·작성 화면, 댓글, 게시판 타입 |
+| `frontend/src/rag/` | 게시판 도우미 채팅 UI와 검색·질의응답 응답 타입 |
+| `backend/app/routers/` | 게시글·댓글·RAG HTTP API |
+| `backend/app/forum/` | 게시글 조회, 비밀번호 처리, CS1QA 시드 적재 |
+| `backend/app/rag/` | 청킹, 벡터 인덱스, 검색, 근거 기반 답변 생성 |
+| `backend/app/mcp/` | 요약·초안 생성, 태그 추천·중복 탐지 구현. stdio 진입점은 `backend/app/mcp_server.py` |
+| `backend/tests/`, `backend/evaluation/` | 백엔드 회귀 테스트와 RAG·MCP 검증 스크립트 |
 | `db/` | SQLite 스키마와 로컬에서 생성되는 DB 파일 |
+| `models/` | 로컬에서 내려받는 GGUF 모델 |
 | `docs/` | 프로젝트 목표와 기능 명세 |
+| `Dockerfile`, `compose*.yaml` | 앱 이미지 빌드와 서비스 실행 설정 |

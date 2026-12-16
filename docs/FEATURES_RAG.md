@@ -42,7 +42,7 @@ llama-server -m ".\EXAONE-3.5-2.4B-Instruct-Q4_K_M.gguf" --device Vulkan0 -ngl 9
 
 ```cmd
 uv run python -m app.db
-uv run python -m app.rag_index
+uv run python -m app.rag.index
 ```
 
 ## 청킹과 인덱스 갱신

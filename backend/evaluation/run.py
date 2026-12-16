@@ -12,7 +12,7 @@ from openai import APIError
 
 from app.db import connect_db
 from app.model_clients import generate_answer
-from app.rag_answer import (
+from app.rag.answer import (
     SYSTEM_PROMPT,
     DraftAnswer,
     _pack_evidence,
@@ -21,7 +21,7 @@ from app.rag_answer import (
     _verify_answer,
     answer_question,
 )
-from app.rag_search import read_source_text, search_chunks, search_with_fallback
+from app.rag.search import read_source_text, search_chunks, search_with_fallback
 
 
 def post(url, endpoint, **payload):

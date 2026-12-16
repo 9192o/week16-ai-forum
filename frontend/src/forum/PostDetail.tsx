@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { SubmitEvent } from "react";
-import type { PostDetail as PostDetailData } from "../types/post";
+import type { PostDetail as PostDetailData } from "./types";
 import { CommentSection } from "./CommentSection";
 import { PostForm } from "./PostForm";
 

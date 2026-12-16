@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { PostDetail } from "./components/PostDetail";
-import { PostForm } from "./components/PostForm";
-import { PostList } from "./components/PostList";
-import { RagPanel } from "./components/RagPanel";
+import { PostDetail } from "./forum/PostDetail";
+import { PostForm } from "./forum/PostForm";
+import { PostList } from "./forum/PostList";
+import { RagPanel } from "./rag/RagPanel";
 import "./forum.css";
 
 function App() {

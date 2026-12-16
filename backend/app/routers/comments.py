@@ -3,8 +3,8 @@ from sqlite3 import Connection, Row
 from fastapi import APIRouter, HTTPException, Response, status
 
 from ..db import connect_db
-from ..passwords import hash_password
-from ..rag_index import enqueue_index_job
+from ..forum.passwords import hash_password
+from ..rag.index import enqueue_index_job
 from ..schemas import (
     CommentCreate,
     CommentDetail,

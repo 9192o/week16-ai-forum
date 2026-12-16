@@ -1,6 +1,6 @@
 import pytest
 
-from app.chunking import MAX_CHUNK_TOKENS, chunk_comment, chunk_post
+from app.rag.chunking import MAX_CHUNK_TOKENS, chunk_comment, chunk_post
 
 
 def test_short_posts_and_each_comment_keep_their_source():

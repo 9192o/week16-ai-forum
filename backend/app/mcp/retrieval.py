@@ -5,10 +5,10 @@ from typing import Annotated
 from openai import APIError
 from pydantic import BaseModel, Field, StringConstraints
 
-from .db import connect_db
-from .mcp_types import ToolInput
-from .rag_search import IndexNotReadyError, search_ranked_posts, search_with_score
-from .schemas import SearchResultCard
+from ..db import connect_db
+from .types import ToolInput
+from ..rag.search import IndexNotReadyError, search_ranked_posts, search_with_score
+from ..schemas import SearchResultCard
 
 
 DraftTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]

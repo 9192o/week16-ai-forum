@@ -12,7 +12,11 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from openai import APIConnectionError, APITimeoutError
 
-from app import db, mcp_generation, mcp_retrieval, mcp_server, rag_index, rag_search
+from app import db, mcp_server
+from app.mcp import generation as mcp_generation
+from app.mcp import retrieval as mcp_retrieval
+from app.rag import index as rag_index
+from app.rag import search as rag_search
 
 
 @pytest.fixture

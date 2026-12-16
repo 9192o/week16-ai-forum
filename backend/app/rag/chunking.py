@@ -2,7 +2,7 @@ import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 
-from .model_clients import count_embedding_tokens
+from ..model_clients import count_embedding_tokens
 
 MAX_CHUNK_TOKENS = 512
 

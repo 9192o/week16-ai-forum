@@ -12,10 +12,10 @@ from mcp.types import CallToolResult, TextContent, Tool, ToolAnnotations
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
 
 from .db import connect_db
-from .mcp_generation import DraftRequest, PostDraft, ThreadSummary, create_post_draft, summarize_post
-from .mcp_retrieval import DraftInput, DuplicateResult, TagSuggestions, detect_duplicate, suggest_tags
-from .mcp_types import ToolFailure, ToolInput
-from .post_queries import list_posts, load_post_detail
+from .mcp.generation import DraftRequest, PostDraft, ThreadSummary, create_post_draft, summarize_post
+from .mcp.retrieval import DraftInput, DuplicateResult, TagSuggestions, detect_duplicate, suggest_tags
+from .mcp.types import ToolFailure, ToolInput
+from .forum.post_queries import list_posts, load_post_detail
 from .schemas import PostDetail, PostSummary
 
 

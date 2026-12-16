@@ -12,9 +12,9 @@ from fastapi import (
 )
 
 from ..db import connect_db
-from ..passwords import hash_password
-from ..post_queries import list_posts, load_post_detail
-from ..rag_index import enqueue_index_job
+from ..forum.passwords import hash_password
+from ..forum.post_queries import list_posts, load_post_detail
+from ..rag.index import enqueue_index_job
 from ..schemas import (
     PostCreate,
     PostDetail,

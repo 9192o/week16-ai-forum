@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { SubmitEvent } from "react";
-import type { PostSummary } from "../types/post";
+import type { PostSummary } from "./types";
 
 interface PostListProps {
     onSelectPost: (postId: number) => void;

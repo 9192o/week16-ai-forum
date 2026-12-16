@@ -10,7 +10,7 @@ from pathlib import Path
 from random import Random
 from urllib.request import urlopen
 
-from .db import DB_DIR, SCHEMA_PATH
+from ..db import DB_DIR, SCHEMA_PATH
 
 REVISION = "80e2bfc7426a75b4c672452216cfcd4d3028065d"
 SOURCE = f"https://raw.githubusercontent.com/cyoon47/CS1QA/{REVISION}"

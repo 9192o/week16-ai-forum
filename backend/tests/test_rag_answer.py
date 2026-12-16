@@ -6,7 +6,10 @@ import pytest
 from fastapi.testclient import TestClient
 from openai import APIConnectionError, APITimeoutError
 
-from app import db, rag_answer, rag_index, rag_search
+from app import db
+from app.rag import answer as rag_answer
+from app.rag import index as rag_index
+from app.rag import search as rag_search
 from app.main import app
 from app.schemas import AskRequest, AskResponse, RagErrorResponse
 

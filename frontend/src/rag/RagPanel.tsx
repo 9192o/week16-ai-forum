@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
-import type { AskResponse, SearchResponse } from "../types/rag";
+import type { AskResponse, SearchResponse } from "./types";
 import "./RagPanel.css";
 
 const fallbackMessages = {

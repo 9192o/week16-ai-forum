@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
-import type { PostDetail } from "../types/post";
+import type { PostDetail } from "./types";
 
 interface PostFormProps {
     post?: PostDetail;

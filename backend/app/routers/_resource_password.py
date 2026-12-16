@@ -3,7 +3,7 @@ from urllib.parse import unquote
 
 from fastapi import Header, HTTPException
 
-from ..passwords import verify_password
+from ..forum.passwords import verify_password
 
 ResourcePasswordHeader = Annotated[
     str | None,
