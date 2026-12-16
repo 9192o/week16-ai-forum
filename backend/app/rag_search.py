@@ -130,6 +130,12 @@ def read_source_text(
 
 
 def search_posts(query: str, *, min_score: float) -> list[SearchResultCard]:
+    return [card for card, _ in search_ranked_posts(query, min_score=min_score)]
+
+
+def search_ranked_posts(
+    query: str, *, min_score: float = MIN_SIMILARITY
+) -> list[tuple[SearchResultCard, float]]:
     with scored_search(query) as (conn, chunks):
         cards = []
         for group in select_post_chunks(chunks, min_score=min_score):
@@ -151,9 +157,8 @@ def search_posts(query: str, *, min_score: float) -> list[SearchResultCard]:
                         excerpt=body[chunk.start_offset : chunk.end_offset],
                     )
                 )
-            cards.append(
-                SearchResultCard(post_id=post_id, post_title=title, excerpts=excerpts)
-            )
+            card = SearchResultCard(post_id=post_id, post_title=title, excerpts=excerpts)
+            cards.append((card, group[0].score))
         return cards
 
 
@@ -186,12 +191,19 @@ def _search_keyword_posts(query: str) -> list[SearchResultCard]:
 def search_with_fallback(
     query: str, *, min_score: float = MIN_SIMILARITY
 ) -> SearchResponse:
+    response, _ = search_with_score(query, min_score=min_score)
+    return response
+
+
+def search_with_score(
+    query: str, *, min_score: float = MIN_SIMILARITY, keyword: str | None = None
+) -> tuple[SearchResponse, float | None]:
     query = query.strip()
     if not query:
         raise ValueError("A nonblank search query is required.")
 
     try:
-        results = search_posts(query, min_score=min_score)
+        ranked = search_ranked_posts(query, min_score=min_score)
     except IndexNotReadyError:
         reason = "index_preparing"
     except APITimeoutError:
@@ -199,10 +211,14 @@ def search_with_fallback(
     except APIConnectionError:
         reason = "model_unavailable"
     else:
-        return SearchResponse(mode="semantic", fallback_reason=None, results=results)
+        return (
+            SearchResponse(mode="semantic", fallback_reason=None, results=[card for card, _ in ranked]),
+            ranked[0][1] if ranked else None,
+        )
 
-    return SearchResponse(
-        mode="keyword",
-        fallback_reason=reason,
-        results=_search_keyword_posts(query),
+    return (
+        SearchResponse(
+            mode="keyword", fallback_reason=reason, results=_search_keyword_posts(keyword or query)
+        ),
+        None,
     )

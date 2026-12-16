@@ -4,12 +4,13 @@ import sys
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
+from struct import pack
 
 import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from app import db
+from app import db, mcp_retrieval, rag_index, rag_search
 
 
 @pytest.fixture
@@ -100,3 +101,58 @@ def test_read_tools_over_stdio(forum_db, tmp_path):
     assert entries[0].keys() == {"tool", "success", "elapsed_ms"}
     assert entries[-1].keys() == {"tool", "success", "elapsed_ms", "code"}
     assert entries[-1]["code"] == "invalid_input"
+
+
+def test_retrieval_fallback_over_stdio(forum_db, tmp_path):
+    async def check():
+        async with forum_session(forum_db, tmp_path / "mcp.log") as session:
+            draft = {"title": "Python 리스트", "content": "  JAVA 코드를 나란히 비교해요.  "}
+            tags = await success(session, "suggest_tags", draft)
+            assert tags["tags"] == ["python", "java"]
+            duplicate = await success(session, "detect_duplicate", draft)
+            assert duplicate["score"] is None
+            assert [candidate["post_id"] for candidate in duplicate["candidates"]] == [1]
+            assert duplicate["candidates"][0]["excerpts"] == []
+            assert await success(session, "suggest_tags", {
+                "title": "javascript", "content": "등록되지 않은 태그",
+            }) == {"tags": []}
+            assert await success(session, "detect_duplicate", {
+                "title": "no match", "content": "본문",
+            }) == {"score": None, "candidates": []}
+            await failure(session, "suggest_tags", {"title": "x", "content": "  "}, "invalid_input")
+            await failure(session, "detect_duplicate", {"title": "x" * 201, "content": "x"}, "invalid_input")
+
+    asyncio.run(check())
+
+
+def test_retrieval_reuses_ranked_scores_and_tags(forum_db, monkeypatch):
+    with db.connect_db() as conn:
+        conn.execute("INSERT INTO rag_index_state VALUES (1, ?, 1)", (rag_index._index_config_key(),))
+        conn.executemany(
+            "INSERT INTO post_tags VALUES (?, ?)",
+            [(1, "list"), (2, "loop"), (3, "array"), (1, "x"), (1, "y")],
+        )
+        conn.executemany(
+            "INSERT INTO rag_chunks (post_id, comment_id, start_offset, end_offset, input_hash, embedding) "
+            "VALUES (?, ?, 0, 6, 'test', ?)",
+            [
+                (1, None, pack("<2f", 0.8, 0.6)),
+                (1, 7, pack("<2f", 0.9, 0.43588989)),
+                (2, None, pack("<2f", 0.7, 0.71414284)),
+                (3, None, pack("<2f", 0.3, 0.9539392)),
+            ],
+        )
+    queries = []
+
+    def embed(query):
+        queries.append(query)
+        return [1.0, 0.0]
+
+    monkeypatch.setattr(rag_search, "embed_text", embed)
+    args = mcp_retrieval.DraftInput(title="초안", content="문" * 4000)
+    duplicate = mcp_retrieval.detect_duplicate(args)
+    assert len(queries) == 1 and queries[0].endswith("초안\n" + "문" * 997)
+    assert duplicate.score == 90
+    assert [card.post_id for card in duplicate.candidates] == [1, 2]
+    assert [excerpt.comment_id for excerpt in duplicate.candidates[0].excerpts] == [7, None]
+    assert mcp_retrieval.suggest_tags(args).tags == ["python", "list", "x"]

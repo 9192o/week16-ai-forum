@@ -8,9 +8,10 @@ from typing import Annotated, Self
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import CallToolResult, TextContent, Tool, ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
+from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
 
 from .db import connect_db
+from .mcp_retrieval import DraftInput, DuplicateResult, TagSuggestions, ToolInput, detect_duplicate, suggest_tags
 from .post_queries import list_posts, load_post_detail
 from .schemas import PostDetail, PostSummary
 
@@ -19,10 +20,6 @@ class ToolFailure(Exception):
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
-
-
-class ToolInput(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
 
 
 DateText = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
@@ -81,6 +78,14 @@ TOOLS = {
     "get_post": (
         PostIdInput, PostDetail, get_post,
         "게시글의 본문, 태그, 전체 댓글을 조회합니다.",
+    ),
+    "suggest_tags": (
+        DraftInput, TagSuggestions, suggest_tags,
+        "초안에 어울리는 기존 게시판 태그를 최대 세 개 추천합니다.",
+    ),
+    "detect_duplicate": (
+        DraftInput, DuplicateResult, detect_duplicate,
+        "초안과 유사한 게시글 최대 다섯 개, 검색 유사도 기반 점수와 원문 발췌를 반환합니다.",
     ),
 }
 
