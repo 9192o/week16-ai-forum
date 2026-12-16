@@ -178,11 +178,11 @@ AI 도우미(챗봇)는 모든 화면에서 열 수 있다.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> MCP tool · 무엇을 했는지 기록한다
 
-> **핵심 질문**: AI가 tool을 잘못 부르면 어떻게 되는가?
+> **핵심 질문**: AI에게 준 능력을 AI가 잘못 쓰면 어떻게 되는가?
 >
 > **구현한 부분**: tool 8개, 모든 호출이 지나가는 `Registry.call()`
 >
-> **필요한 이유**: 입력을 AI가 만들기 때문에 틀릴 수 있다. 실행 전에 막고, 무엇을 했는지 남겨야 한다.
+> **필요한 이유**: MCP는 tool을 부르는 방법을 정하지만, **잘못된 호출을 막는 일은 직접 구현**해야 한다.
 
 <kbd>[🧪 결과로 ▼](#mcp-result)</kbd>
 
@@ -190,15 +190,18 @@ AI 도우미(챗봇)는 모든 화면에서 열 수 있다.
 
 ### 📖 개념 정리
 
-| 정의 | 장점 | 한계 |
-| --- | --- | --- |
-| 〈 〉 | 〈 〉 | 〈 〉 |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/concept-mcp-dark.png">
+  <img src="images/concept-mcp.png" alt="MCP는 AI에게 새로운 능력을 붙이는 표준 약속이다. 장점: 한 번 만든 tool을 여러 AI 앱에서 쓸 수 있다. 한계: 입력 검사와 기록은 직접 만들어야 한다. 해결: 모든 호출을 한곳에서 검사하고 기록했다" width="100%">
+</picture>
+
+**이 프로젝트의 범위**: tool의 이름, 설명, 입력 모양을 MCP와 같게 만들고 **Agent가 직접 부른다**. 다른 AI 앱이 접속하는 MCP 서버는 만들지 않았다.
 
 <br/>
 
 ### 💻 구현한 코드
 
-<kbd>📄 [mcp_tools/registry.py L168-197][c-registry]</kbd>
+<kbd>📄 [mcp_tools/registry.py L168-197][c-registry]</kbd> <kbd>📄 [mcp_tools/get_post.py][c-get-post]</kbd>
 
 모든 호출은 같은 순서를 지난다: **등록 확인 → 입력 검증 → 시간 제한 안에 실행 → 기록 → 같은 모양으로 응답**
 
@@ -207,20 +210,80 @@ AI 도우미(챗봇)는 모든 화면에서 열 수 있다.
 - 실패해도 멈추지 않고 **이유를 돌려준다**. Agent는 그 이유를 읽고 다시 고른다.
 
 <details>
-<summary>tool 8개 보기</summary>
+<summary>핵심 코드 1: tool을 MCP와 같은 모양으로 등록한다</summary>
 
-| tool | 하는 일 |
-| --- | --- |
-| `search_posts` | 키워드, 태그, 기간으로 글 검색 |
-| `get_post` | 글 하나의 본문과 댓글 조회 |
-| `rag_search` | 뜻이 비슷한 글 검색 |
-| `detect_duplicate` | 비슷한 기존 글 찾기 |
-| `summarize_thread` | 댓글을 칭찬, 질문, 고칠 점으로 정리 |
-| `summarize_post` | 글을 한두 문장으로 요약 |
-| `suggest_tags` | 태그 추천 |
-| `create_post_draft` | 링크를 읽어 글 초안 만들기 |
+```python
+@tools.register(
+    name="get_post",
+    description="게시글 ID로 글 하나의 본문, 태그, 링크, 댓글을 모두 가져온다. ID를 모르면 먼저 search_posts로 찾는다.",
+    input_schema={
+        "type": "object",
+        "properties": {"post_id": {"type": "integer", "minimum": 1, "description": "게시글 ID"}},
+        "required": ["post_id"],
+    },
+)
+def get_post(conn, args: dict) -> dict:
+    post = board.get_post(conn, args["post_id"])
+    if post is None:
+        raise ToolError("not_found", f"{args['post_id']}번 게시글이 없어요")
+```
+
+<sub>`get_post`에서 핵심 줄만 옮겼다.</sub>
+
+- **`description`은 AI가 읽는 설명**이다. 무엇을 하는지, 언제 쓰는지를 적어야 AI가 알맞은 tool을 고른다.
+
+- **`input_schema`는 입력의 규칙**이다. `post_id`는 1 이상의 정수여야 하고 꼭 있어야 한다.
+
+- 글이 없으면 빈 값 대신 **실패라고 알린다**. 빈 값을 주면 AI가 내용을 지어낼 수 있다.
 
 </details>
+
+<details>
+<summary>핵심 코드 2: 모든 호출을 검사하고 기록한다</summary>
+
+```python
+try:
+    tool = self._tools.get(name)                                              # 1. 등록 확인
+    if tool is None:
+        raise ToolError("unknown_tool", f"'{name}' tool은 없어요")
+    clean = validate(args, tool.input_schema)                                 # 2. 입력 검증
+    response = {"ok": True, "data": _run_with_timeout(tool, clean, connect)}  # 3. 시간 제한 안에 실행
+except ToolError as e:
+    response = {"ok": False, "error": {"code": e.code, "message": e.message}}
+
+_write_log(connect, run_id, name, args, response, detail, duration_ms)        # 4. 성공해도 실패해도 기록
+return response                                                               # 5. 같은 모양으로 응답
+```
+
+<sub>`Registry.call()`에서 핵심 줄만 옮기고 번호를 달았다.</sub>
+
+- 입력이 틀리면 2번에서 멈춘다. **tool은 실행되지 않는다**.
+
+- 오류를 던지지 않고 **응답으로 돌려준다**. 그래야 Agent가 이유를 읽고 다시 고른다.
+
+- 기록은 성공과 실패를 모두 남긴다. 그래서 4번은 `try` 밖에 있다.
+
+</details>
+
+<br/>
+
+### 🧰 tool 8개: 찾는 일에는 LLM을 쓰지 않는다
+
+tool은 AI가 **부를 수 있는 기능**이다. 안에서 꼭 LLM을 쓰지는 않는다.
+
+<table>
+  <tr><th>기술</th><th>tool</th><th>하는 일</th><th>쓰이는 곳</th></tr>
+  <tr><td rowspan="2"><b>SQL</b><br>0.01초 미만</td><td><code>search_posts</code></td><td>키워드, 태그, 기간으로 글 검색</td><td>AI 도우미, AI 검토</td></tr>
+  <tr><td><code>get_post</code></td><td>글 하나의 본문과 댓글 조회</td><td>AI 도우미, AI 검토</td></tr>
+  <tr><td rowspan="2"><b>임베딩 + 유사도 계산</b><br>약 0.2~0.3초</td><td><code>rag_search</code></td><td>질문과 뜻이 비슷한 글 검색</td><td>AI 도우미</td></tr>
+  <tr><td><code>detect_duplicate</code></td><td>비슷한 기존 글 찾기</td><td>AI 검토, AI 도우미</td></tr>
+  <tr><td rowspan="4"><b>LLM</b><br>약 2~4초</td><td><code>suggest_tags</code></td><td>태그 추천</td><td>AI 검토, AI 도우미</td></tr>
+  <tr><td><code>summarize_thread</code></td><td>댓글을 칭찬, 질문, 고칠 점으로 정리</td><td>AI 도우미 (글 상세)</td></tr>
+  <tr><td><code>summarize_post</code></td><td>글을 한두 문장으로 요약</td><td>글 저장 뒤 자동, AI 요약 버튼</td></tr>
+  <tr><td><code>create_post_draft</code></td><td>링크를 읽어 글 초안 만들기</td><td>AI 초안 만들기 버튼</td></tr>
+</table>
+
+<sub>시간은 성공한 호출의 중앙값이다(개발 중 기록 217번). <code>summarize_post</code>와 <code>create_post_draft</code>는 할 일이 정해져 있어 Agent를 거치지 않고 바로 부른다.</sub>
 
 <a id="mcp-result"></a>
 
@@ -236,8 +299,6 @@ AI 도우미(챗봇)는 모든 화면에서 열 수 있다.
 | 없는 tool `delete_post` | 'delete_post' tool은 없어요 | `unknown_tool` |
 
 `python -m mcp_tools`로 요청, 응답, 기록을 직접 볼 수 있다. 관련 테스트는 **17 passed**다.
-
-<sub>외부 MCP 클라이언트에 연결하는 서버는 만들지 않았다. tool 정의를 MCP와 같은 모양으로 만들고 Agent가 직접 부른다.</sub>
 
 <kbd>[다음: Agent ▶](#agent)</kbd>
 
@@ -375,3 +436,4 @@ API 키가 없어도 게시판은 동작한다. AI 기능만 쓸 수 없다.
 
 [repo-sha]: https://github.com/9192o/week16-ai-forum/tree/5439c0de6009d8e8f8c5bad2c23327e45ddca42b
 [c-registry]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/mcp_tools/registry.py#L168-L197
+[c-get-post]: https://github.com/9192o/week16-ai-forum/blob/5439c0de6009d8e8f8c5bad2c23327e45ddca42b/mcp_tools/get_post.py#L6-L19
