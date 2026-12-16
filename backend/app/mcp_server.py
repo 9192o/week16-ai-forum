@@ -1,0 +1,146 @@
+import asyncio
+import json
+import sys
+from datetime import date
+from time import perf_counter
+from typing import Annotated, Self
+
+from mcp.server.lowlevel import Server
+from mcp.server.stdio import stdio_server
+from mcp.types import CallToolResult, TextContent, Tool, ToolAnnotations
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
+
+from .db import connect_db
+from .post_queries import list_posts, load_post_detail
+from .schemas import PostDetail, PostSummary
+
+
+class ToolFailure(Exception):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+class ToolInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+DateText = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
+
+
+class SearchPostsInput(ToolInput):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+    tag: str | None = None
+    start_date: DateText | None = Field(None, description="UTC 시작일. YYYY-MM-DD, 당일 포함")
+    end_date: DateText | None = Field(None, description="UTC 종료일. YYYY-MM-DD, 당일 포함")
+    limit: int = Field(10, ge=1, le=20)
+
+    @model_validator(mode="after")
+    def check_dates(self) -> Self:
+        start = date.fromisoformat(self.start_date) if self.start_date is not None else None
+        end = date.fromisoformat(self.end_date) if self.end_date is not None else None
+        if start is not None and end is not None and start > end:
+            raise ValueError("시작일은 종료일보다 늦을 수 없습니다.")
+        return self
+
+
+class PostIdInput(ToolInput):
+    post_id: int = Field(gt=0)
+
+
+class PostList(BaseModel):
+    posts: list[PostSummary]
+
+
+def search_posts(args: SearchPostsInput) -> PostList:
+    return PostList(
+        posts=list_posts(
+            q=args.query,
+            tag=args.tag,
+            limit=args.limit,
+            start_date=date.fromisoformat(args.start_date) if args.start_date is not None else None,
+            end_date=date.fromisoformat(args.end_date) if args.end_date is not None else None,
+        )
+    )
+
+
+def get_post(args: PostIdInput) -> PostDetail:
+    with connect_db() as conn:
+        conn.execute("BEGIN")
+        post = load_post_detail(conn, args.post_id)
+    if post is None:
+        raise ToolFailure("post_not_found", "해당 게시글을 찾을 수 없습니다.")
+    return post
+
+
+TOOLS = {
+    "search_posts": (
+        SearchPostsInput, PostList, search_posts,
+        "제목과 본문의 키워드, 정확한 태그, UTC 기간으로 최신 게시글을 검색합니다.",
+    ),
+    "get_post": (
+        PostIdInput, PostDetail, get_post,
+        "게시글의 본문, 태그, 전체 댓글을 조회합니다.",
+    ),
+}
+
+server = Server("ai-forum")
+
+
+@server.list_tools()
+async def list_tools() -> list[Tool]:
+    return [
+        Tool(
+            name=name,
+            description=description,
+            inputSchema=inputs.model_json_schema(),
+            outputSchema=output.model_json_schema(mode="serialization"),
+            annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False),
+        )
+        for name, (inputs, output, _, description) in TOOLS.items()
+    ]
+
+
+# Validate here so malformed calls are logged and share the same error format.
+@server.call_tool(validate_input=False)
+async def call_tool(name: str, arguments: dict) -> CallToolResult:
+    started = perf_counter()
+    failure = None
+    try:
+        if name not in TOOLS:
+            raise ToolFailure("invalid_input", "등록된 도구 이름을 지정해 주세요.")
+        inputs, _, run, _ = TOOLS[name]
+        try:
+            args = inputs.model_validate(arguments)
+        except ValidationError:
+            raise ToolFailure("invalid_input", "도구 입력 형식이나 허용 범위를 확인해 주세요.") from None
+        result = await asyncio.to_thread(run, args)
+        payload = result.model_dump(mode="json")
+    except ToolFailure as exc:
+        failure = exc
+    except Exception:
+        failure = ToolFailure("internal_error", "도구 실행 중 오류가 발생했습니다.")
+
+    event = {
+        "tool": name if name in TOOLS else "<unknown>",
+        "success": failure is None,
+        "elapsed_ms": round((perf_counter() - started) * 1_000, 2),
+    }
+    if failure is not None:
+        event["code"] = failure.code
+        payload = {"code": failure.code, "message": str(failure)}
+    print(json.dumps(event), file=sys.stderr, flush=True)
+    return CallToolResult(
+        content=[TextContent(type="text", text=json.dumps(payload, ensure_ascii=False))],
+        structuredContent=payload,
+        isError=failure is not None,
+    )
+
+
+async def main() -> None:
+    async with stdio_server() as (read, write):
+        await server.run(read, write, server.create_initialization_options())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

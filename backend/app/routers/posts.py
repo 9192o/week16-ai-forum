@@ -1,4 +1,3 @@
-from collections import defaultdict
 from sqlite3 import Connection
 from typing import Annotated, Literal
 
@@ -14,10 +13,9 @@ from fastapi import (
 
 from ..db import connect_db
 from ..passwords import hash_password
-from ..post_queries import list_post_rows
+from ..post_queries import list_posts, load_post_detail
 from ..rag_index import enqueue_index_job
 from ..schemas import (
-    CommentDetail,
     PostCreate,
     PostDetail,
     PostSummary,
@@ -108,34 +106,7 @@ def view_posts(
         Query(description="게시글에 등록된 태그 하나와 정확히 일치해야 합니다."),
     ] = None,
 ) -> list[PostSummary]:
-    with connect_db() as conn:
-        post_rows = list_post_rows(conn, q=q, scope=scope, tag=tag)
-
-        if not post_rows:
-            return []
-
-        tag_rows = conn.execute(
-            """
-            SELECT post_id, tag
-            FROM post_tags
-            ORDER BY post_id, tag
-            """
-        ).fetchall()
-
-    tags_by_post: dict[int, list[str]] = defaultdict(list)
-    for post_id, post_tag in tag_rows:
-        tags_by_post[post_id].append(post_tag)
-
-    return [
-        PostSummary(
-            id=post_id,
-            title=title,
-            author=author,
-            created_at=created_at,
-            tags=tags_by_post[post_id],
-        )
-        for post_id, title, author, created_at in post_rows
-    ]
+    return list_posts(q=q, scope=scope, tag=tag)
 
 
 @router.get(
@@ -190,64 +161,10 @@ def view_post_detail(
 
 
 def _load_post_detail(conn: Connection, post_id: int) -> PostDetail:
-    post_row = conn.execute(
-        """
-        SELECT id, title, author, content, created_at
-        FROM posts
-        WHERE id = ?
-        """,
-        (post_id,),
-    ).fetchone()
-
-    if post_row is None:
+    post = load_post_detail(conn, post_id)
+    if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
-
-    tag_rows = conn.execute(
-        """
-        SELECT tag
-        FROM post_tags
-        WHERE post_id = ?
-        ORDER BY tag
-        """,
-        (post_id,),
-    ).fetchall()
-
-    comment_rows = conn.execute(
-        """
-        SELECT id, post_id, author, content, created_at
-        FROM comments
-        WHERE post_id = ?
-        ORDER BY created_at ASC, id ASC
-        """,
-        (post_id,),
-    ).fetchall()
-
-    post_id, title, author, content, created_at = post_row
-
-    return PostDetail(
-        id=post_id,
-        title=title,
-        author=author,
-        content=content,
-        created_at=created_at,
-        tags=[row[0] for row in tag_rows],
-        comments=[
-            CommentDetail(
-                id=comment_id,
-                post_id=comment_post_id,
-                author=comment_author,
-                content=comment_content,
-                created_at=comment_created_at,
-            )
-            for (
-                comment_id,
-                comment_post_id,
-                comment_author,
-                comment_content,
-                comment_created_at,
-            ) in comment_rows
-        ],
-    )
+    return post
 
 
 @router.post(
