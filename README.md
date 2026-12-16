@@ -1,5 +1,7 @@
 # AI 게시판 도우미
 
+<img src="images/cover.png" alt="정글 포트폴리오, AI 게시판 도우미. 게시판에 근거가 있을 때만 답합니다. 류선우, 크래프톤 정글 16주차. 질문 말풍선에 나침반이 그려진 답 말풍선이 겹쳐 있다" width="100%">
+
 > 크래프톤 정글 16주차 과제 · 류선우
 >
 > **목표**: 게시판에 **근거가 있을 때만 답하는** AI 도우미를 만든다.
@@ -50,7 +52,7 @@ RAG, MCP tool, Agent는 LangChain이나 벡터 DB 없이 직접 구현했다.
 
 과제의 **통합 시나리오**다. "회의록 챗봇" 글을 쓰고, AI 검토(과제의 "AI로 점검")를 받고, 저장한다.
 
-<kbd>[AI 검토 결과로 ▼](#review)</kbd>
+<kbd>[다음: AI 구현 ▶](#s3)</kbd> <kbd>[그림으로 보기 ▼](#review)</kbd>
 
 <br/>
 
@@ -67,7 +69,7 @@ RAG, MCP tool, Agent는 LangChain이나 벡터 DB 없이 직접 구현했다.
   <img src="images/flow-review.png" alt="AI 검토의 흐름. 글쓰기 화면에서 칸 6개를 모두 채우고 AI 검토를 누르면 4.6초 뒤에 결과가 나온다. 유사도 중간인 글 2개, 기존 글과 다른 점을 드러내라는 제안, 개선된 제목인 날짜와 참석자를 보여 주는 회의록 RAG 챗봇, 추천 태그 4개, 사용한 tool 4개를 차례로 보여 준다" width="100%">
 </picture>
 
-<kbd>[챗봇이 찾은 화면으로 ▼](#found)</kbd>
+<kbd>[저장하고 질문으로 ▼](#found)</kbd>
 
 <a id="found"></a>
 
@@ -374,7 +376,8 @@ return response                                                               # 
   <img src="images/flow-invalid-call.png" alt="python -m mcp_tools로 get_post에 숫자 대신 글자 1을 보낸 결과. Registry.call()의 등록 확인은 통과하고 입력 검증에서 멈춰 tool을 실행하지 않는다. ok는 false, 코드는 invalid_input이고 정수 형식이어야 한다는 이유를 응답으로 돌려준다. 실패한 호출도 tool_logs에 285번 줄로 남는다" width="100%">
 </picture>
 
-<br/>
+<details>
+<summary>잘못된 호출 4개와 돌아온 이유</summary>
 
 | 잘못된 호출 | 돌아온 이유 | 오류 코드 |
 | --- | --- | --- |
@@ -384,6 +387,8 @@ return response                                                               # 
 | 없는 tool `delete_post` | 'delete_post' tool은 없어요 | `unknown_tool` |
 
 `python -m mcp_tools`로 요청, 응답, 기록을 직접 볼 수 있다.
+
+</details>
 
 <kbd>[다음: Agent ▶](#agent)</kbd>
 
@@ -480,9 +485,8 @@ for p in picked:
   <img src="images/flow-request-types.png" alt="AI 도우미에 넣은 질문 4개와 Agent가 나눈 요청 유형, 고른 tool. Svelte로 만든 프로젝트를 찾는 질문은 board_qa로 나누고 search_posts와 rag_search를 차례로 쓴다. 댓글 피드백 정리는 comment_summary로 나누고 summarize_thread를, 비슷한 프로젝트가 있는지 묻는 질문은 duplicate_check로 나누고 detect_duplicate를, 태그 추천은 writing_help로 나누고 suggest_tags를 쓴다" width="100%">
 </picture>
 
-<br/>
-
-첫 번째 질문은 검색 결과가 없자 **다른 방법으로 다시 찾았다**.
+<details>
+<summary>첫 번째 질문: 검색 결과가 없자 다른 방법으로 다시 찾았다</summary>
 
 | 순서 | AI가 고른 행동 | AI가 남긴 이유 | 결과 |
 | ---: | --- | --- | --- |
@@ -494,7 +498,9 @@ for p in picked:
 
 <sub>개발 중 AI 도우미를 실행한 기록이다. API 키가 없어 실패한 6번은 뺐다.<br/>0개면 <code>rag_search</code>로 한 번 더 찾으라는 요령은 지시문에 적었고, 그렇게 할지는 AI가 고른다.</sub>
 
-<kbd>[다음: 질문 5개 ▶](#s4)</kbd>
+</details>
+
+<kbd>[다음: 검증 결과 ▶](#s4)</kbd>
 
 ---
 
@@ -593,6 +599,8 @@ for p in picked:
 | 유사도 기준을 **질문 26개로만** 정했다 | 실제 사용자의 질문을 모아 다시 실험한다 |
 | **다른 AI 앱**은 이 tool을 쓸 수 없다 | MCP 서버로 연다 |
 
+**다시 보기**: <kbd>[RAG](#rag-result)</kbd> <kbd>[MCP tool](#mcp-result)</kbd> <kbd>[Agent](#agent-result)</kbd> <kbd>[데이터 구조](#data)</kbd>
+
 ---
 
 <a id="s6"></a>
@@ -659,6 +667,8 @@ flask run
 <sub>⭐ 과제의 필수 API 6개</sub>
 
 <br/>
+
+<a id="data"></a>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="images/heading-bar-dark.png"><img src="images/heading-bar-light.png" alt="" height="28" align="absmiddle"></picture> 데이터 구조
 
