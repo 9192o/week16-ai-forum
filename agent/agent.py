@@ -28,6 +28,7 @@ MAX_STEPS = 5        # tool을 고르는 횟수의 한도(과제 필수). 보통
 MAX_REPEATS = 2      # 같은 호출을 이만큼 되풀이하면 더 시켜도 나아지지 않는다고 보고 답변으로 넘어간다
 RESULT_CHARS = 6000  # tool 결과를 LLM에게 보여 줄 최대 글자 수(토큰 비용)
 DRAFT_CHARS = 1500   # 작성 중인 글을 LLM에게 보여 줄 최대 글자 수
+MAX_SECTIONS, MAX_ITEMS = 4, 8   # 화면에 그릴 갈래와 항목 수의 한도. LLM이 길게 써도 말풍선이 끝없이 길어지지 않는다
 
 # 화면의 tool 칩과 같은 쉬운 이름 (static/js/chat.js TOOL_LABELS)
 TOOL_LABELS = {
@@ -225,6 +226,41 @@ def failure_note(failed: list[dict]) -> str:
     return "\n\n쓰지 못한 tool이 있어요. " + " ".join(map(why, failed)) if failed else ""
 
 
+def _text(value) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def picked_posts(state: State, decision: dict) -> list[dict]:
+    """LLM이 고른 글 중 tool이 실제로 보여 준 글만 출처로 인정한다 → 지어낸 글 번호는 여기서 사라진다.
+    글마다 why(이 글을 고른 이유)를 붙여 돌려준다. 화면은 이것을 그 글의 카드 안에 쓴다.
+    post_ids는 예전 모양이다. 번호만 받던 때의 대본(테스트)도 그대로 돌도록 받아 준다."""
+    picked = decision.get("posts") or [{"id": i} for i in decision.get("post_ids") or []]
+    reasons = {}
+    for p in picked:
+        if isinstance(p, dict) and p.get("id") in state.seen:
+            reasons.setdefault(p["id"], _text(p.get("why")))   # 같은 글을 두 번 대면 처음 것만 쓴다
+    return [{**state.seen[i], "why": text} for i, text in reasons.items()]
+
+
+def clean_sections(decision: dict) -> list[dict]:
+    """갈래로 나눈 정리(댓글의 칭찬·질문, 기술 스택 등). 빈 항목과 빈 갈래는 버린다."""
+    sections = []
+    for s in decision.get("sections") or []:
+        items = [t for t in map(_text, s.get("items") or []) if t][:MAX_ITEMS]
+        if items:
+            sections.append({"title": _text(s.get("title")), "items": items})
+    return sections[:MAX_SECTIONS]
+
+
+def as_text(result: dict) -> str:
+    """나눠 받은 답을 글 하나로 잇는다. agent_runs.final_answer에 남겨, 로그만 봐도 사용자가 무엇을 읽었는지 알 수 있게 한다."""
+    lines = [result["answer"]]
+    lines += [f"- {r['title']}: {r['why']}" for r in result["references"] if r.get("why")]
+    for s in result.get("sections") or []:
+        lines += [f"[{s['title']}]"] + [f"- {t}" for t in s["items"]]
+    return "\n".join(lines)
+
+
 def finish(state: State, decision: dict) -> dict:
     failed = [t for t in state.used_tools if t["status"] == "failed"]
     if failed and len(failed) == len(state.used_tools):
@@ -232,20 +268,18 @@ def finish(state: State, decision: dict) -> dict:
         raise AgentError("tool_failed", "답변을 만들지 못했어요. " + " ".join(map(why, failed)),
                          state.used_tools, state.run_id)
 
-    # LLM이 댄 번호 중 tool이 실제로 보여 준 글만 출처로 인정한다 → 지어낸 글 번호는 여기서 사라진다.
-    refs = [state.seen[i] for i in dict.fromkeys(decision["post_ids"]) if i in state.seen]
+    refs, sections = picked_posts(state, decision), clean_sections(decision)
     # 게시글 내용을 묻는 요청은 출처가 꼭 있어야 한다. 글쓰기 조언이나 "비슷한 글 없음"은 출처 없이도 답이 된다.
     needs_source = state.request_type in ("board_qa", "comment_summary")
-    insufficient = not decision["sufficient"] or not decision["answer"].strip() or (needs_source and not refs)
+    answer = _text(decision.get("answer"))
+    insufficient = not decision["sufficient"] or not (answer or sections) or (needs_source and not refs)
     if insufficient:
-        answer, refs = INSUFFICIENT, [state.nearest] if state.nearest else []
-    else:
-        answer = decision["answer"].strip()
+        answer, refs, sections = INSUFFICIENT, [state.nearest] if state.nearest else [], []
     # 실패 이유는 LLM에게 맡기지 않고 코드가 붙인다. 부탁만 하면 가끔 빼먹는다(과제 필수 항목).
     note = failure_note(failed)
     return {
         "request_type": state.request_type, "answer": answer + note, "note": note, "insufficient": insufficient,
-        "references": refs, "used_tools": state.used_tools, "review": None, "run_id": state.run_id,
+        "sections": sections, "references": refs, "used_tools": state.used_tools, "review": None, "run_id": state.run_id,
     }
 
 
@@ -295,7 +329,7 @@ def review(state: State) -> dict:
     note = failure_note(failed)
     suggestion += note
     return {
-        "request_type": state.request_type, "answer": suggestion, "note": note, "insufficient": False,
+        "request_type": state.request_type, "answer": suggestion, "note": note, "insufficient": False, "sections": [],
         "references": [state.seen[m["id"]] for m in matches[:RELATED_POSTS]], "used_tools": state.used_tools,
         "review": {"level": level, "verdict": verdict, "suggestion": suggestion,
                    "improved_title": reply["improved_title"].strip()[:board.LIMITS["title"]], "suggested_tags": new_tags},
@@ -320,7 +354,7 @@ def run(conn: sqlite3.Connection, request: str, page: dict, draft: dict | None =
             state.request_type = classify(state)
             result = finish(state, loop(state))
         result["references"] = board.add_thumbnails(conn, result["references"])
-        final = result["answer"]
+        final = as_text(result)
         return result
     except llm.AIError as e:
         final = f"[실패] {e.code}: {e.message}"

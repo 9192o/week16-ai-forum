@@ -2,7 +2,7 @@
 
    하는 일은 세 가지뿐이다.
    1) 지금 어느 화면인지(페이지 맥락)와 질문을 /api/agent/run에 보낸다.
-   2) 돌아온 JSON(answer, references, used_tools, insufficient)을 그대로 그린다.
+   2) 돌아온 JSON(answer, sections, references, used_tools, insufficient)을 그대로 그린다.
    3) 대화를 sessionStorage에 남겨, 참고 게시글을 눌러 화면이 바뀌어도 이어서 본다.
    판단(어떤 tool을 쓸지, 근거가 충분한지)은 모두 서버의 Agent가 한다. 화면은 결과만 보여 준다. */
 
@@ -61,27 +61,84 @@ const chat = (() => {
   }
 
   // ---------------------------------------------------------------- 그리기
+  // 서버는 답을 나눠서 준다: answer(결론 한두 문장), sections(갈래로 나눈 정리), references(글마다 why = 그 글을 고른 이유).
+  // 화면은 받은 대로 그리기만 한다. 통글을 받아 "이 줄은 어느 글 이야기인가"를 글자 맞추기로 추측하지 않는다.
   // 답변은 LLM이 쓴 글이고 제목은 사용자가 쓴 글이다. 둘 다 믿을 수 없는 값이라 반드시 esc()를 거친다.
-  function refsHTML(refs, insufficient) {
-    if (!refs?.length) return "";
-    // 카드가 3개부터는 패널 폭을 넘는다. 더 있다는 것을 글로도 알려 준다.
-    const title = insufficient ? "가장 가까운 게시글 (유사도 낮음)" : `참고 게시글 ${refs.length}개${refs.length > 2 ? " · 옆으로 넘겨 보세요" : ""}`;
-    // 글쓰기 화면에서는 새 탭으로 연다. 같은 탭에서 열면 쓰던 글이 사라진다.
-    const items = refPostsHTML(refs, { newTab: pageType === "write", weak: insufficient });
-    return `<div class="chat-part"><p class="chat-part__title">${title}</p>${items}</div>`;
+
+  /** 결론 글. 근거 부족 문구는 서버의 고정 문장이라 첫 문장만 굵게 한다: "답하지 못했다"가 먼저 보이게.
+   *  예전 모양의 답(통글)이 대화 기록에 남아 있을 수 있어서, 빈 줄로 문단을 나누고 줄바꿈은 살린다(CSS pre-wrap). */
+  function answerHTML(m) {
+    const text = String(m.answer ?? "").trim();
+    if (!text) return "";
+    if (m.insufficient) {
+      const cut = text.match(/^(.+?[.!?])\s+([\s\S]+)$/);
+      return `<div class="answer">${cut ? `<p><strong class="answer__lead">${esc(cut[1])}</strong> ${esc(cut[2])}</p>` : `<p>${esc(text)}</p>`}</div>`;
+    }
+    return `<div class="answer">${text.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join("")}</div>`;
+  }
+
+  const SHORT_ITEM = 24; // 글자 수. 항목이 모두 이보다 짧으면(Python, FastAPI 같은 낱말) 한 줄에 하나씩 세우지 않고 옆으로 늘어놓는다
+
+  /** 갈래로 나눈 정리(댓글의 질문·고칠 점, 기술 스택). 서버가 준 갈래와 항목을 그대로 그린다.
+   *  모양을 고르는 기준은 글자 수뿐이다(내용을 해석하지 않는다): 짧은 낱말들이면 칩, 문장이 섞였으면 점 목록. */
+  function sectionsHTML(sections) {
+    if (!sections?.length) return "";
+    return `<div class="answer-sections">${sections.map((s) => {
+      const chips = s.items.every((t) => t.length <= SHORT_ITEM);
+      return `<section class="answer-section">${s.title ? `<h3 class="answer-section__title">${esc(s.title)}</h3>` : ""}
+        <ul class="answer-section__items${chips ? " is-chips" : ""}">${s.items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`;
+    }).join("")}</div>`;
+  }
+
+  /** 참고 글 목록. 글 하나가 카드 하나(썸네일, 제목, 유사도 배지, 이 글을 고른 이유)이고 세로로 쌓는다.
+   *  왜 세로인가: 옆으로 넘기는 띠는 4개 중 2개만 보였다. 이유를 제목 바로 아래에 붙이니 답변 글에 제목을 또 쓸 필요가 없다.
+   *  weak: 근거로 쓰지 않은 "가장 가까운 글" (점선, 흑백 그림) */
+  function refItemsHTML(refs, { weak = false } = {}) {
+    const newTab = pageType === "write" ? ' target="_blank" rel="noopener"' : ""; // 글쓰기 화면에서는 새 탭. 같은 탭에서 열면 쓰던 글이 사라진다
+    const rows = refs.map((r) => `
+      <a class="ref-item" href="/posts/${Number(r.id)}" title="${esc(r.title)}"${newTab}>
+        <span class="ref-item__thumb">${thumbImg(r.thumbnail_url)}</span>
+        <span class="ref-item__body"><span class="ref-item__title">${esc(r.title)}</span>${levelHTML(r.level)}${
+          r.why ? `<span class="ref-item__why">${esc(r.why)}</span>` : ""}</span>
+      </a>`).join("");
+    return `<div class="ref-list${weak ? " is-weak" : ""}">${rows}</div>${weak ? `<p class="ref-posts__note">답변의 근거로 쓰지 않은 글이에요.</p>` : ""}`;
+  }
+
+  /** 참고 글 부분. 상황에 따라 셋 중 하나: 가장 가까운 글(근거 부족) / 지금 보는 글 한 줄 / 글 목록 */
+  function refsHTML(m) {
+    const refs = m.references || [];
+    if (!refs.length) return "";
+    if (m.insufficient) {
+      return `<div class="chat-part"><p class="chat-part__title">가장 가까운 게시글</p>${refItemsHTML(refs, { weak: true })}</div>`;
+    }
+    // 근거가 지금 보고 있는 글 하나뿐이면 큰 카드 대신 한 줄로. 이미 그 글을 보고 있으니 링크도 아니다(눌러도 같은 화면).
+    const [only] = refs;
+    if (refs.length === 1 && !only.why && Number(only.id) === postId) {
+      return `<p class="ref-source" title="${esc(only.title)}"><span class="ref-source__thumb">${thumbImg(only.thumbnail_url)}</span>
+        <span class="ref-source__label">지금 보고 있는 글</span><span class="ref-source__title">${esc(only.title)}</span></p>`;
+    }
+    return refItemsHTML(refs);
+  }
+
+  /** 사용한 tool. 제목을 붙이고(실패가 있으면 제목에서도 말한다) 목록은 common.js 그대로 */
+  function toolsHTML(tools) {
+    if (!tools?.length) return "";
+    const failed = tools.filter((t) => t.status === "failed").length;
+    return `<div class="chat-part chat-part--tools"><p class="chat-part__title">사용한 tool ${tools.length}개${failed ? ` (${failed}개 실패)` : ""}</p>${toolStepsHTML(tools)}</div>`;
   }
 
   function messageHTML(m) {
     if (m.role === "user") return `<p class="chat-user">${esc(m.text)}</p>`;
     if (m.role === "loading") {
-      // 어떤 tool을 쓰는 중인지는 아직 표시하지 않는다. 서버가 답을 한 번에 돌려줘서 화면은 알 수 없고, 짐작해서 쓰면 거짓이 된다.
-      return `<div class="chat-ai"><div class="chat-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-        <p class="chat-ai__text is-sub">관련 게시글을 찾고 있어요…</p></div>`;
+      // 어떤 tool을 쓰는 중인지는 표시하지 않는다. 서버가 답을 한 번에 돌려줘서 화면은 알 수 없고, 짐작해서 쓰면 거짓이 된다.
+      // 문구는 어떤 질문에도 참이다: Agent는 첫 단계에서 반드시 tool을 하나 쓴다(agent.py loop).
+      return `<div class="chat-ai is-loading"><div class="chat-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="chat-ai__text">게시판을 확인하고 답을 쓰는 중이에요…</p></div>`;
     }
     if (m.role === "error") {
       return `<div class="chat-ai fail">${failHTML(m, { fallback: "답변을 만들지 못했어요", help: "잠시 뒤에 다시 시도해 주세요.", retry: true })}</div>`;
     }
-    return `<div class="chat-ai"><p class="chat-ai__text">${esc(m.answer)}</p>${refsHTML(m.references, m.insufficient)}${toolStepsHTML(m.used_tools)}</div>`;
+    return `<div class="chat-ai${m.insufficient ? " is-insufficient" : ""}">${answerHTML(m)}${sectionsHTML(m.sections)}${refsHTML(m)}${toolsHTML(m.used_tools)}</div>`;
   }
 
   /** arriving: 방금 주고받은 말이면 살짝 올라오며 나타난다. 저장해 둔 대화를 다시 그릴 때는 쓰지 않는다. */
@@ -129,7 +186,7 @@ const chat = (() => {
       const body = { request: text, page: { type: pageType, post_id: postId }, mode: "chat" };
       if (getDraft) body.draft = getDraft();
       const data = await api("/api/agent/run", { method: "POST", body });
-      reply = { role: "ai", answer: withoutNote(data.answer, data.note), insufficient: data.insufficient, references: data.references, used_tools: data.used_tools };
+      reply = { role: "ai", answer: withoutNote(data.answer, data.note), sections: data.sections, insufficient: data.insufficient, references: data.references, used_tools: data.used_tools };
     } catch (err) {
       reply = { role: "error", message: err.message, used_tools: err.usedTools };
     }

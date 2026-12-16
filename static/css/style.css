@@ -576,6 +576,94 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .chat-part { width: 100%; display: flex; flex-direction: column; gap: var(--space-8); }
 .chat-part__title { font-size: var(--font-size-13); font-weight: 500; opacity: 0.65; }
 
+/* ---- AI 답변 안의 조각들. 서버가 나눠 준 대로(결론, 갈래, 글마다 이유) 하나씩 그린다 */
+.chat-ai:not(.fail) { gap: var(--space-12); }
+/* 결론 글 */
+.answer { width: 100%; display: flex; flex-direction: column; gap: var(--space-10); font-size: var(--font-size-15); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.answer p { white-space: pre-wrap; }   /* 예전 모양의 답(통글)에 있는 줄바꿈도 살린다 */
+/* 근거 부족: 첫 문장("답하기 어려워요")을 굵게, 나머지 안내는 본문 회색 */
+.answer__lead { font-weight: 700; }
+.is-insufficient .answer { color: var(--color-text-body); }
+.is-insufficient .answer__lead { color: var(--color-text-primary); }
+
+/* 갈래로 나눈 정리(댓글의 질문·고칠 점, 기술 스택). 갈래 이름은 본문과 같은 크기에 굵기만 다르게 */
+.answer-sections { width: 100%; display: flex; flex-direction: column; gap: var(--space-12); font-size: var(--font-size-15); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.answer-section__title { margin: 0 0 var(--space-4); font-size: inherit; font-weight: 700; }
+.answer-section__items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-6); }
+.answer-section__items li { position: relative; padding-left: 14px; color: var(--color-text-body); }
+.answer-section__items li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--color-text-sub); }
+/* 항목이 모두 짧은 낱말이면(기술 스택) 옆으로 늘어놓는다. 누르는 것이 아니라서 테두리 없이 옅은 회색 바탕만 준다 */
+.answer-section__items.is-chips { flex-direction: row; flex-wrap: wrap; gap: var(--space-6); }
+.answer-section__items.is-chips li { padding: 3px 8px; border-radius: var(--radius-sm); background: var(--color-bg-subtle-hover); font-size: var(--font-size-14); font-weight: 500; line-height: 20px; }
+.answer-section__items.is-chips li::before { content: none; }
+
+/* 참고 글 목록: 글 하나가 흰 카드 하나(썸네일, 제목, 유사도 배지, 이 글을 고른 이유). 세로로 쌓아 옆으로 넘기지 않는다.
+   말풍선 안에서 "흰 카드 = 누르면 그 글로 간다"는 한 가지 뜻만 갖는다 */
+.ref-list { width: 100%; display: flex; flex-direction: column; gap: var(--space-8); }
+.answer + .ref-list { margin-top: calc(var(--space-4) * -1); }   /* 결론 한 줄과 글 카드는 조금 더 붙인다 */
+.ref-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);             /* 썸네일과 글 사이. 10px일 때는 둘이 붙어 보여 글이 잘 안 읽혔다 */
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  transition: border-color 150ms ease;
+}
+.ref-item:focus-visible { outline-color: var(--color-brand-strong); }
+.ref-item__thumb { position: relative; flex: none; display: block; width: 64px; aspect-ratio: 4 / 3; border-radius: var(--radius-sm); background: var(--color-bg-subtle); overflow: hidden; }
+/* 흰 화면을 캡처한 썸네일은 흰 카드 위에서 어디까지가 사진인지 안 보인다.
+   그래서 사진 위에 아주 옅은 회색 막(2.5%)과 얇은 테두리(12%)를 덮는다 → 흰 사진도 경계가 보이되 글보다 튀지 않고, 색이 있는 사진은 거의 그대로다.
+   왜 border가 아니라 위에 덮나: border는 사진 바깥에 그려져 흰 바탕은 그대로 흰색으로 남는다. */
+.ref-item__thumb::after, .ref-source__thumb::after { content: ""; position: absolute; inset: 0; border: 1px solid rgb(0 0 0 / 0.12); border-radius: inherit; background: rgb(0 0 0 / 0.025); pointer-events: none; }
+.ref-item__body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+.ref-item__title {
+  font-size: var(--font-size-14);
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;            /* 제목은 여기 한 곳에만 나오므로 두 줄까지 보여 준다. 전체 제목은 마우스를 올리면 보인다 */
+  overflow: hidden;
+}
+/* 글이 5개 이상이면 제목을 한 줄로: 대화창 안에 다섯 개가 다 보이게. 잘린 뒷부분은 바로 아래 이유가 말해 준다 */
+.ref-list:has(.ref-item:nth-child(5)) .ref-item__title { -webkit-line-clamp: 1; }
+/* 이유는 답변의 내용이라 줄 수를 자르지 않는다 */
+.ref-item__why { font-size: var(--font-size-13); line-height: 1.5; color: var(--color-text-body); word-break: keep-all; overflow-wrap: anywhere; }
+.ref-item .level { margin: 2px 0; }
+@media (hover: hover) and (pointer: fine) {
+  .ref-item:hover { border-color: var(--color-brand-strong); }
+  .ref-item:hover .ref-item__title { text-decoration: underline; text-underline-offset: 3px; }
+}
+/* 근거로 쓰지 않은 가장 가까운 글: 점선, 흑백 그림, 가는 제목 */
+.ref-list.is-weak .ref-item { border: 1px dashed var(--color-text-sub); background: transparent; }
+.ref-list.is-weak .ref-item__thumb { filter: grayscale(1); }
+.ref-list.is-weak .ref-item__title { font-weight: 400; color: var(--color-text-body); }
+
+/* 근거가 지금 보고 있는 글 하나일 때: 카드 대신 한 줄 */
+.ref-source { width: 100%; display: flex; align-items: center; gap: var(--space-8); font-size: var(--font-size-13); line-height: 20px; color: var(--color-text-body); }
+.ref-source__thumb { position: relative; flex: none; width: 32px; aspect-ratio: 4 / 3; border-radius: 3px; background: var(--color-bg-subtle); overflow: hidden; }
+.ref-source__label { flex: none; font-weight: 700; color: var(--color-text-primary); }
+.ref-source__title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ref-source + .chat-part--tools { margin-top: calc(var(--space-4) * -1); }   /* 둘 다 근거라 조금 더 붙인다 */
+
+/* 챗봇의 사용한 tool: 제목을 붙이고 본문보다 한 단계 작게(이름 14px). 모양(아이콘, 세로선, 완료 회색·실패 빨강)은 그대로.
+   AI 요약·AI 검토·실패 안내의 목록은 건드리지 않는다(.chat-part--tools 안에서만) */
+.chat-part--tools { gap: var(--space-6); }
+.chat-part--tools .step { gap: var(--space-8); padding-bottom: var(--space-8); }
+.chat-part--tools .step:last-child { padding-bottom: 0; }
+.chat-part--tools .step__icon { width: 16px; height: 16px; margin-top: 2px; }
+.chat-part--tools .step:not(:last-child)::before { left: 7px; top: 20px; }
+.chat-part--tools .step__line { font-size: var(--font-size-14); line-height: 20px; }
+.chat-part--tools .step__why { margin-top: 0; font-size: var(--font-size-13); }
+
+/* 기다리는 중: 점과 문구를 한 줄에. 글자색은 본문 회색(#757575는 이 바탕에서 대비 4.2:1이라 기준 4.5:1에 못 미친다) */
+.chat-ai.is-loading { flex-direction: row; align-items: center; align-self: flex-start; gap: var(--space-10); }
+.chat-ai.is-loading .chat-ai__text { color: var(--color-text-body); }
+
 /* ------------------------------------------------------------ 사용한 tool 목록 · 실패 안내 (디자인 7-1안)
    AI 요약, AI 검토, 챗봇이 같이 쓴다. 빨강은 느낌표와 "실패"에만 쓰고, 나머지 글자는 검정·회색으로 읽기 쉽게 둔다. */
 .steps { list-style: none; width: 100%; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -603,10 +691,12 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .chat-ai.fail { padding: 18px; }
 .chat-ai .fail__title { font-size: var(--font-size-20); }
 
-/* 유사도 배지: 글자 + 막대 개수 + 채움 방식으로 세 단계를 구분한다 */
-.level { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border: 1px solid var(--color-brand-strong); border-radius: var(--radius-sm); background: var(--color-bg-surface); color: var(--color-brand-strong); font-size: var(--font-size-13); font-weight: 700; line-height: 1; white-space: nowrap; }
-.level--high { background: var(--color-brand-strong); color: var(--color-text-inverse); }
-.level--low { border: 1px dashed var(--color-text-sub); color: var(--color-text-body); }
+/* 유사도 배지: 글자 + 막대 개수 + 바탕색으로 세 단계를 구분한다.
+   버튼과 같은 규칙을 쓴다: 테두리 없이 색을 채우고, 모서리 6px, 글자 굵기 500.
+   높음 = 주 버튼의 초록, 중간 = 태그의 연초록, 낮음 = 회색(보조 버튼 hover). 낮음에 한 단계 진한 회색을 쓰는 이유: 보조 버튼의 회색은 회색 말풍선 위에서 안 보인다 */
+.level { flex: none; display: inline-flex; align-items: center; gap: var(--space-6); height: 24px; padding: 0 10px; border-radius: var(--radius-sm); background: var(--color-brand-subtle); color: var(--color-brand-primary); font-size: var(--font-size-13); font-weight: 500; line-height: 1; white-space: nowrap; }
+.level--high { background: var(--color-brand-primary); color: var(--color-text-inverse); }
+.level--low { background: var(--color-bg-subtle-hover); color: var(--color-text-body); }
 .level__bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
 .level__bars i { width: 3px; height: 5px; border-radius: 1px; background: currentColor; }
 .level__bars i:nth-child(2) { height: 8px; }
