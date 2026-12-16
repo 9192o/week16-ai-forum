@@ -1087,8 +1087,8 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   background: var(--color-brand-subtle);
   border: 1px solid var(--color-brand-primary);
   border-radius: var(--radius-lg);
-  position: sticky;
-  top: 84px;   /* 고정 탑바 60px + 여백 24px. 24px였을 땐 스크롤하면 패널 윗부분이 탑바 밑에 가려졌다 */
+  /* 화면에 고정하지 않는다(sticky 없음). 검토 결과가 길면 고정된 패널은 아래쪽이 화면 밖에 남아,
+     폼을 끝까지 내려야만 읽을 수 있다. 폼과 같이 스크롤되면 결과도 글처럼 위에서 아래로 읽힌다 */
 }
 .review-panel__title { font-size: var(--font-size-20); font-weight: 700; color: var(--color-brand-primary); }
 .review-panel__text { font-size: var(--font-size-15); line-height: 1.5; }
