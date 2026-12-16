@@ -17,3 +17,10 @@ def embed_query(question):
 
 def to_pgvector(vec):
     return "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
+
+def warm_up():
+    """서버 시작 때 임베딩 모델을 미리 올려 첫 질문·첫 글 저장이 기다리지 않게 한다."""
+    import time
+    t = time.time()
+    embed_query("예열")
+    print(f"[예열] 임베딩 모델 준비 {time.time() - t:.1f}초")

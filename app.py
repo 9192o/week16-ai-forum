@@ -4,6 +4,7 @@ from flask import Flask, jsonify
 
 from routes.posts import bp as posts_bp
 from routes.rag import bp as rag_bp
+from rag.embedder import warm_up
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 app.json.ensure_ascii = False
@@ -27,4 +28,8 @@ def server_error(e):
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=os.environ.get("FLASK_DEBUG", "1") == "1")
+    debug = os.environ.get("FLASK_DEBUG", "1") == "1"
+    # 실제 서버에서만 예열
+    if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        warm_up()
+    app.run(host="127.0.0.1", port=5000, debug=debug)
