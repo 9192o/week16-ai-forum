@@ -1,13 +1,17 @@
 {% extends "base.html" %}
-{% block title %}검색 · 정글 포트폴리오{% endblock %}
 {% block content %}
 <div class="search">
   <div class="search-header">
     {# GET 폼: 검색 조건이 주소(?q=React&tags=Flask)에 남아서 뒤로 가기·새로 고침·링크 공유가 된다 #}
     <form class="search-bar" id="search-form" action="{{ url_for('page_search') }}" method="get" role="search">
       <label class="sr-only" for="q">검색어</label>
-      <input class="field__box" id="q" name="q" type="search" enterkeyhint="search" maxlength="100" placeholder="제목, 본문, 태그로 검색" autocomplete="off">
-      <div class="search-bar__btn"><button class="btn btn--primary" type="submit">검색</button></div>
+      {# 검색 버튼은 없다: 입력하면 바로 검색되기 때문. 대신 돋보기로 "여기가 검색 칸"임을 알린다 (엔터도 그대로 된다) #}
+      <div class="search-field">
+        <img class="search-field__icon" src="{{ url_for('static', filename='img/icon-search.svg') }}" width="22" height="22" alt="">
+        <input class="field__box" id="q" name="q" type="search" enterkeyhint="search" maxlength="100" placeholder="제목, 본문, 태그로 검색" autocomplete="off">
+      </div>
+      {# 검색을 열기 전 화면으로. 어디로 갈지는 search.js가 정하고, 모르면 목록으로 간다 #}
+      <a class="btn btn--secondary" href="{{ url_for('page_list') }}" id="back-btn">돌아가기</a>
     </form>
     <div class="filters" id="filters" role="group" aria-label="태그 필터">
       <p class="filters__label">태그</p>
@@ -15,8 +19,9 @@
   </div>
 
   <section class="results">
-    <h1 class="results__title" id="result-title"></h1>
-    <div class="card-grid" id="grid"></div>
+    {# 입력하는 대로 결과가 바뀌므로, 스크린 리더에도 "검색 결과 8개"가 바뀔 때마다 읽히게 한다 #}
+    <h1 class="results__title" id="result-title" aria-live="polite"></h1>
+    <div class="card-grid card-grid--single" id="grid"></div>
     {# 06-1 검색 결과 없음 #}
     <div class="empty-state" id="empty" hidden>
       <p class="empty-state__title">검색 결과가 없어요</p>

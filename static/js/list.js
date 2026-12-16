@@ -5,10 +5,11 @@ const grid = document.getElementById("grid");
 const gridMsg = document.getElementById("grid-msg");
 const pager = document.getElementById("pager");
 
-async function loadPage(page) {
+async function loadPage(page, { paging = false } = {}) {
   try {
     const data = await api(`/api/posts?page=${page}`);
     grid.innerHTML = data.posts.map(cardHTML).join("");
+    if (paging) playOnce(grid, "is-paging"); // 번호를 눌렀을 때만. 처음 열거나 뒤로 왔을 때는 움직이지 않는다
     gridMsg.hidden = data.posts.length > 0;
     gridMsg.textContent = "아직 올라온 포트폴리오가 없어요. 첫 글을 써 보세요!";
     const hrefFor = (n) => (n === 1 ? "/" : `/?page=${n}`);
@@ -17,7 +18,7 @@ async function loadPage(page) {
       onGo: (n) => {
         // 페이지 번호를 주소(?page=2)에 남겨서 상세에 갔다가 "뒤로"를 눌러도 같은 페이지로 돌아오게 한다.
         history.pushState(null, "", hrefFor(n));
-        loadPage(n);
+        loadPage(n, { paging: true });
         // "동작 줄이기"를 켠 사용자에게는 부드러운 스크롤 대신 바로 이동
         document.querySelector(".portfolio").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
       },

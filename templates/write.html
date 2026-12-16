@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% block title %}글쓰기 · 정글 포트폴리오{% endblock %}
 {# autocomplete: 브라우저 자동 완성 힌트. 글쓴이는 nickname, URL 칸은 url(+맞춤법 검사 끔), 제목·본문은 off #}
 {% macro field(name, label, placeholder, type="text", maxlength=100, autocomplete="off") -%}
   <div class="field" data-field="{{ name }}">

@@ -168,9 +168,9 @@ chat.setDraftSource(currentDraft);
 /** 초안을 칸에 채운다. 사용자가 직접 쓴 칸은 건드리지 않는다: 빈칸이거나, 전에 AI가 채우고 아직 고치지 않은 칸(배지가 있는 칸)만. */
 function applyDraft(draft) {
   addTag(tagText.value); tagText.value = "";
-  const mine = (name, filled) => filled && badgeOf(name).hidden;
-  let count = 0;
-  const done = (name) => { setError(name, ""); badgeOf(name).hidden = false; count += 1; };
+  const mine = (name, written) => written && badgeOf(name).hidden;
+  const filled = [];
+  const done = (name) => { setError(name, ""); badgeOf(name).hidden = false; filled.push(name); };
   for (const name of ["author", "title", "body", "thumbnail_url"]) {
     if (!draft[name] || mine(name, Boolean(inputs[name].value.trim()))) continue;
     inputs[name].value = draft[name]; // 코드로 넣으면 input 이벤트가 생기지 않아 배지가 바로 지워지지 않는다
@@ -182,7 +182,12 @@ function applyDraft(draft) {
     done("tags");
   }
   if (!badgeOf("thumbnail_url").hidden) updateThumbPreview(0);
-  draftNotice.textContent = count
+  // 채운 칸만 화면에 놓인 순서대로 잠깐 초록으로 강조한다
+  [...form.querySelectorAll("[data-field]")].filter((f) => filled.includes(f.dataset.field)).forEach((field, i) => {
+    field.style.setProperty("--i", i);
+    playOnce(field, "is-filled", { until: "field-glow", colorOnly: true });
+  });
+  draftNotice.textContent = filled.length
     ? "‘AI 초안’ 표시가 있는 칸은 AI가 채웠어요. 내용을 확인하고 고쳐 주세요. 고친 칸은 표시가 사라져요."
     : "모든 칸에 직접 쓴 내용이 있어서 그대로 뒀어요. 칸을 비우고 다시 누르면 AI가 채워요.";
   draftNotice.hidden = false;
@@ -265,6 +270,7 @@ async function runReview() {
   } catch (err) {
     showReviewError(err);
   }
+  playOnce(reviewPanel, "is-revealed");
   reviewPanel.setAttribute("aria-busy", "false");
   reviewing = false;
   reviewBtn.classList.remove("is-loading");

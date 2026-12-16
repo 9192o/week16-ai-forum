@@ -3,11 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}정글 포트폴리오{% endblock %}</title>
+  <title>정글 포트폴리오</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {# 화면 이동을 부드럽게 넘기는 규칙. 모양과 시간은 style.css의 "움직임" 절에 있다.
+     크롬은 새 화면의 첫 그림을 그릴 때 이 규칙을 이미 알고 있어야 전환한다. 그래서 두 가지를 해 둔다.
+     1) 규칙을 CSS 파일이 아니라 여기에 적는다 → CSS 파일보다 먼저 적용된다
+     2) 맨 아래 #page-end까지 읽은 뒤에 첫 그림을 그린다 → 빈 화면이 먼저 보이지 않는다 #}
+  <style>@view-transition { navigation: auto; }</style>
+  <link rel="expect" href="#page-end" blocking="render">
 </head>
 {# data-page·data-post-id: 챗봇이 "지금 어느 화면인지"(페이지 맥락)를 Agent에 넘길 때 읽는다 #}
 <body data-page="{{ page }}"{% if post_id %} data-post-id="{{ post_id }}"{% endif %}>
@@ -72,5 +78,6 @@
   <script src="{{ url_for('static', filename='js/common.js') }}"></script>
   <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
   {% block scripts %}{% endblock %}
+  <div id="page-end" hidden></div>
 </body>
 </html>

@@ -84,15 +84,17 @@ const chat = (() => {
     return `<div class="chat-ai"><p class="chat-ai__text">${esc(m.answer)}</p>${refsHTML(m.references, m.insufficient)}${toolStepsHTML(m.used_tools)}</div>`;
   }
 
-  function append(m) {
+  /** arriving: 방금 주고받은 말이면 살짝 올라오며 나타난다. 저장해 둔 대화를 다시 그릴 때는 쓰지 않는다. */
+  function append(m, { arriving = false } = {}) {
     log.insertAdjacentHTML("beforeend", messageHTML(m));
+    if (arriving) playOnce(log.lastElementChild, "is-arriving");
     return log.lastElementChild;
   }
 
   /** 마지막 질문을 대화창 맨 위에 맞춘다. 맨 아래로 내리면 긴 답변의 첫 줄을 다시 찾아 올라가야 한다. */
-  function scrollToLastQuestion() {
+  function scrollToLastQuestion({ smooth = false } = {}) {
     const last = [...log.querySelectorAll(".chat-user")].pop();
-    if (last) log.scrollTop = last.offsetTop - 16;
+    if (last) log.scrollTo({ top: last.offsetTop - 16, behavior: smooth && !reducedMotion() ? "smooth" : "auto" });
   }
 
   const suggestHTML = (text) => `<button class="suggest-chip" type="button" data-ask="${esc(text)}">${esc(text)}</button>`;
@@ -119,8 +121,8 @@ const chat = (() => {
     const myTurn = ++turn;
     loading = true;
     syncState();
-    const bubble = append({ role: "loading" });
-    scrollToLastQuestion();
+    const bubble = append({ role: "loading" }, { arriving: true });
+    scrollToLastQuestion({ smooth: true });
 
     let reply;
     try {
@@ -136,9 +138,9 @@ const chat = (() => {
     bubble.remove();
     loading = false;
     messages.push(reply);
-    append(reply);
+    append(reply, { arriving: true });
     syncState();
-    scrollToLastQuestion();
+    scrollToLastQuestion({ smooth: true });
     save();
   }
 
@@ -147,7 +149,7 @@ const chat = (() => {
     if (!text || loading) return; // 답을 기다리는 동안 또 보내지 않는다(중복 호출 = 비용)
     const m = { role: "user", text };
     messages.push(m);
-    append(m);
+    append(m, { arriving: true });
     save();
     request(text);
   }
@@ -174,6 +176,7 @@ const chat = (() => {
     panel.classList.remove("is-closing");
     panel.classList.toggle("is-restored", restored); // 화면만 바뀌었을 뿐 사용자가 연 게 아니니, 여는 움직임 없이 그대로 보여 준다
     panel.hidden = false;
+    fab.classList.toggle("is-restored", restored);
     fab.setAttribute("aria-expanded", "true");
     fab.setAttribute("aria-label", "AI 도우미 닫기");
     scrollToLastQuestion();
@@ -183,6 +186,7 @@ const chat = (() => {
   }
 
   function close({ refocus = true } = {}) {
+    fab.classList.remove("is-restored");
     fab.setAttribute("aria-expanded", "false");
     fab.setAttribute("aria-label", "AI 도우미 열기");
     const hide = () => {

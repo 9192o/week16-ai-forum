@@ -150,7 +150,7 @@ function failHTML({ message, used_tools = [] }, { fallback, help, alwaysHelp = f
 }
 
 const LEVEL_BARS = { high: 3, mid: 2, low: 1 };
-/** 유사도 배지. 세 단계를 글자, 막대 개수, 채움 방식(채움·테두리·점선)으로 함께 구분한다 → 색을 구별하기 어려워도 알 수 있다. */
+/** 유사도 배지. 세 단계를 글자, 막대 개수, 바탕색으로 함께 구분한다 → 색을 구별하기 어려워도 알 수 있다. */
 function levelHTML(level) {
   if (!LEVEL_LABELS[level]) return "";
   const bars = [1, 2, 3].map((n) => `<i${n > LEVEL_BARS[level] ? ' class="is-off"' : ""}></i>`).join("");
@@ -228,13 +228,20 @@ function setDisabledWithHint(button, hint, disabled) {
 /** OS의 "동작 줄이기" 설정. 켜져 있으면 위치가 움직이는 효과(튀어나옴·미끄러짐)를 생략한다. */
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** 한 번만 재생되는 강조 애니메이션: 클래스를 붙였다가 끝나면 뗀다 (다음에 또 붙일 수 있게). */
-function playOnce(el, className) {
-  if (reducedMotion()) return;
+/** 한 번만 재생되는 강조 애니메이션: 클래스를 붙였다가 끝나면 뗀다 (다음에 또 붙일 수 있게).
+ *  - until: 애니메이션이 여러 개일 때, 이 이름이 끝나야 뗀다
+ *  - colorOnly: 색만 바뀌는 효과는 움직임이 아니라서 "동작 줄이기"에서도 보여 준다 */
+function playOnce(el, className, { until, colorOnly = false } = {}) {
+  if (reducedMotion() && !colorOnly) return;
   el.classList.remove(className);
   void el.offsetWidth; // 같은 클래스를 다시 붙여도 처음부터 재생되도록 스타일을 한 번 계산시킨다
   el.classList.add(className);
-  el.addEventListener("animationend", () => el.classList.remove(className), { once: true });
+  const done = (e) => {
+    if (until && e.animationName !== until) return;
+    el.classList.remove(className);
+    el.removeEventListener("animationend", done);
+  };
+  el.addEventListener("animationend", done);
 }
 
 /** 좋아요 기록. 회원가입이 없어서 "이 브라우저가 이미 눌렀는지"를 localStorage에 남겨 중복을 막는다. */

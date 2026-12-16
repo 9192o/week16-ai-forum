@@ -22,7 +22,6 @@ function updateCommentCount() {
 
 async function load() {
   const { post } = await api(`/api/posts/${postId}`);
-  document.title = `${post.title} · 정글 포트폴리오`;
   chat.setPostTitle(post.title);
   $("thumb").innerHTML = thumbImg(post.thumbnail_url);
   $("link").href = post.link_url;
@@ -82,6 +81,7 @@ async function createSummary({ again = false } = {}) {
     else renderSummaryFail({ message: err.message, used_tools: tools });
   }
   clearTimeout(timer);
+  playOnce(summaryBox, "is-revealed");
   summaryBox.hidden = false; // 성공이든 실패든 펼쳐 둔다. 조용히 숨기면 "왜 요약이 안 보이지?"를 알 수 없다
   summaryBtn.disabled = false;
   summaryBtn.classList.remove("is-loading");
@@ -174,5 +174,6 @@ form.addEventListener("submit", async (e) => {
 });
 
 load().catch((err) => {
+  $("detail").setAttribute("aria-busy", "false"); // 불러오는 동안 숨긴 내용(CSS)을 다시 보이게 한다
   $("detail").innerHTML = `<p class="state-msg">${esc(err.message)}</p>`;
 });

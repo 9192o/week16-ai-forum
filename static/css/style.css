@@ -70,8 +70,18 @@
   --font-size-16: 16px; --font-size-18: 18px; --font-size-20: 20px; --font-size-22: 22px; --font-size-24: 24px;
   --font-size-32: 32px; --font-size-36: 36px;
 
+  /* --- 움직임 ---
+     곡선: 처음이 빠르고 끝이 느린 ease-out. 누른 즉시 반응하는 느낌을 준다 (처음이 느린 ease-in은 굼떠 보인다).
+     시간: 자주 보는 움직임일수록 짧게. 모두 0.3초를 넘지 않는다. */
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-press: 140ms;       /* 버튼을 뗐을 때 돌아오는 시간 (누를 때는 0ms) */
+  --dur-enter: 220ms;       /* 새 내용이 나타나는 시간 */
+  --dur-page: 200ms;        /* 화면 이동 */
+  --dur-zoom: 300ms;        /* 카드·배너 hover 때 사진 확대. 면적이 커서 버튼보다 조금 느긋하게 */
+
   --content: 1200px;        /* 기본 본문 폭 (상세·작성). 글을 읽고 쓰는 화면이라 한 줄이 너무 길지 않게 둔다 */
-  --content-wide: 1440px;   /* 카드 목록 화면(메인·검색)과 탑바의 최대 폭. 발표 화면(1920px)에서 좌우 여백이 각 240px */
+  --content-narrow: 1080px; /* 검색 화면 */
+  --content-wide: 1440px;   /* 메인 목록과 탑바의 최대 폭. 발표 화면(1920px)에서 좌우 여백이 각 240px */
   /* 넓은 폭은 고정값이 아니라 "창 폭 - 좌우 40px씩"을 따라 줄어든다.
      왜: 1920px 화면이라도 Windows 배율 125%면 브라우저가 보는 폭은 1536px, 150%면 1280px이다.
      1440으로 못 박으면 그때 가로 스크롤이 생긴다. 대신 1200 밑으로는 줄이지 않는다(카드 배치를 그 폭에서 맞춰 놨다). */
@@ -121,7 +131,8 @@ a, button, input, textarea, summary { touch-action: manipulation; }
   padding: 50px 0 200px;            /* Figma: 탑바와 본문 사이 50, 아래 여백 200 */
 }
 .page--write { padding-bottom: 100px; }
-.page--list, .page--search { width: var(--wide); }   /* 카드 목록 화면만 넓힌다 */
+.page--list { width: var(--wide); }   /* 카드를 두 개씩 놓는 메인만 넓힌다 */
+.page--search { width: var(--content-narrow); }   /* 검색은 한 줄에 카드 하나라, 넓으면 제목과 썸네일이 너무 멀어진다 */
 
 /* ------------------------------------------------------------ topBar */
 /* 탑바는 스크롤해도 화면 위에 붙어 있다 (글쓰기·검색 버튼을 언제든 누를 수 있게).
@@ -186,7 +197,7 @@ a, button, input, textarea, summary { touch-action: manipulation; }
   white-space: nowrap;
   cursor: pointer;
   /* 색 변화만 부드럽게(150ms). 위치·크기는 움직이지 않는다 — 자주 누르는 버튼이라 눈에 띄는 움직임은 방해가 된다 */
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, scale var(--dur-press) var(--ease-enter);
 }
 .btn--primary { background: var(--color-brand-primary); color: var(--color-text-inverse); }
 .btn--secondary { background: var(--color-bg-subtle); color: var(--color-text-primary); }
@@ -282,7 +293,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   .tag-input__chip:hover { text-decoration: line-through; }
 }
 /* 방금 넣은 태그 칩: 살짝 작게 시작해 제자리로 (150ms). 들어갔다는 확인용 */
-.tag-input__chip.is-entering { animation: chip-in 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+.tag-input__chip.is-entering { animation: chip-in 150ms var(--ease-enter); }
 @keyframes chip-in { from { opacity: 0; transform: scale(0.9); } }
 .tag-input__text {
   flex: 1 0 140px;
@@ -301,6 +312,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   column-gap: var(--space-50);
   row-gap: var(--space-65);
 }
+.card-grid--single { grid-template-columns: minmax(0, 1fr); }   /* 검색 화면: 인기 글과 검색 결과를 한 줄에 하나씩 */
 /* 카드 높이 규칙 (4:3 + C안):
    - 사진은 240px 너비에 4:3 비율로 고정 → 240 x 180. 카드마다 사진 크기가 늘 같아야 목록이 가지런하다.
    - 글 영역도 사진과 같은 180px로 고정 → 사진과 글의 위·아래 끝이 딱 맞는다.
@@ -309,6 +321,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .card { --card-h: 180px; display: flex; align-items: flex-start; gap: var(--space-50); }
 @media (hover: hover) and (pointer: fine) {
   .card:hover .card__title { color: var(--color-brand-primary); }   /* Figma link_div hover 변형과 같은 브랜드 초록 #02B86F */
+  .card:hover .thumb-img { scale: var(--thumb-zoom); }
 }
 .card__info {
   flex: 1;        /* 사진(240px)은 그대로 두고, 넓어진 만큼 글 영역이 늘어난다 (1200폭에서는 예전과 같은 285px) */
@@ -357,6 +370,12 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 /* 흰 배경 화면을 캡처한 썸네일도 흰 페이지에서 경계가 보이게 얇은 테두리를 준다 (목록·배너·상세 공통) */
 .card__thumb, .banner__thumb, .detail__thumb { border: 1px solid var(--color-border-default); }
 .card__thumb img, .thumb-img { width: 100%; height: 100%; object-fit: cover; }   /* 사진이 4:3이 아니면 가운데를 잘라 채운다 */
+
+/* 카드에 마우스를 올리면 사진만 커진다. 바깥 틀(.card__thumb)이 크기를 고정하고 넘친 부분을 잘라서, 카드 크기와 옆 글은 움직이지 않는다.
+   왜 width가 아니라 scale인가: width를 바꾸면 매 프레임 배치를 다시 계산하지만, scale은 그린 그림만 늘려서 부드럽다.
+   transition을 hover가 아닌 평소 상태에 적어, 마우스를 뗄 때도 같은 속도로 돌아온다. */
+:root { --thumb-zoom: 1.06; }
+.card .thumb-img { transition: scale var(--dur-zoom) var(--ease-enter); }
 
 /* 날짜 | 글쓴이 — 세로 구분선은 Figma의 가로선 SVG를 90도 돌려 쓴다 */
 .meta { display: flex; align-items: center; gap: var(--space-6); font-size: var(--font-size-12); }
@@ -407,14 +426,21 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   cursor: pointer;
   z-index: 20;
 }
-.ai-fab { transition: background-color 150ms ease; }
+.ai-fab { transition: background-color 150ms ease, scale var(--dur-press) var(--ease-enter); }
 @media (hover: hover) and (pointer: fine) {
   .ai-fab:hover { background: var(--color-brand-strong); }
 }
 
 /* 챗봇이 열려 있으면 로고 대신 X */
-.ai-fab__close, .ai-fab[aria-expanded="true"] .ai-fab__open { display: none; }
-.ai-fab[aria-expanded="true"] .ai-fab__close { display: block; }
+/* 두 아이콘을 같은 자리에 겹쳐 두고 투명도·회전·크기만 바꾼다: 나침반이 돌며 사라지고 X가 같은 방향으로 돌며 나타난다.
+   display를 껐다 켜면 뚝 바뀌지만, 이렇게 하면 "같은 버튼이 열기에서 닫기로 바뀌었다"가 보인다.
+   animation이 아니라 transition이라서, 빠르게 여러 번 눌러도 그 자리에서 방향만 바꾼다. */
+.ai-fab__open, .ai-fab__close { position: absolute; transition: opacity 180ms var(--ease-enter), rotate 180ms var(--ease-enter), scale 180ms var(--ease-enter); }
+.ai-fab__close, .ai-fab[aria-expanded="true"] .ai-fab__open { opacity: 0; scale: 0.7; }
+.ai-fab__close { rotate: -45deg; }
+.ai-fab[aria-expanded="true"] .ai-fab__open { rotate: 45deg; }
+.ai-fab[aria-expanded="true"] .ai-fab__close { opacity: 1; rotate: none; scale: none; }
+.ai-fab.is-restored img { transition: none; }   /* 화면만 옮겨 왔을 때는 사용자가 연 게 아니라서 돌지 않는다 */
 
 /* ------------------------------------------------------------ chatPanel */
 /* 높이를 884px로 못 박지 않고 위(탑바 아래 24px)와 아래(AI 버튼 위 16px)를 고정한다.
@@ -433,7 +459,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
   overflow: hidden;
   transform-origin: right bottom;   /* 오른쪽 아래 AI 버튼에서 나온 것처럼 보이게 */
-  animation: chat-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: chat-in 200ms var(--ease-enter);
 }
 .chat-panel.is-restored { animation: none; }
 .chat-panel.is-closing { animation: chat-out 120ms ease forwards; }
@@ -462,6 +488,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   line-height: 16px;   /* 위아래 4px씩 더해 24px = 닫기 아이콘 높이. "새 대화"가 나타날 때 머리줄이 밀리지 않는다 */
 }
 .chat-close { width: 24px; height: 24px; opacity: 0.65; }
+.chat-new, .chat-close { transition: scale var(--dur-press) var(--ease-enter); }
 @media (hover: hover) and (pointer: fine) {
   .chat-new:hover { background: var(--color-bg-subtle); }
   .chat-close:hover { opacity: 1; }
@@ -640,6 +667,10 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .ref-posts.is-weak .ref-post__title { font-weight: 400; color: var(--color-text-body); }
 .ref-posts__note { font-size: var(--font-size-13); line-height: 1.45; color: var(--color-text-body); }
 
+/* 방금 보낸 질문과 방금 온 답만 아래에서 살짝 올라온다. 저장해 둔 대화를 다시 그릴 때는 그대로 보인다 (chat.js append) */
+.chat-log > .is-arriving { animation: content-in var(--dur-enter) var(--ease-enter); }
+@keyframes content-in { from { opacity: 0; transform: translateY(8px); } }
+
 /* 답변 생성 중: 점 3개가 차례로 진해진다 */
 .chat-dots { display: flex; gap: var(--space-6); }
 .chat-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--color-brand-primary); animation: chat-dot 1200ms ease-in-out infinite; }
@@ -715,7 +746,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   transition:
     opacity calc(var(--banner-enter) * 2 / 3) ease,
     filter calc(var(--banner-enter) * 2 / 3) ease,
-    transform var(--banner-enter) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--banner-enter) var(--ease-enter),
     visibility 0s;
 }
 /* 들어오기 직전 출발점: 넘기는 방향 쪽(다음이면 오른쪽 40px)에 transition 없이 순간이동해 둔다.
@@ -760,6 +791,13 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   overflow: hidden;
   background: var(--color-bg-subtle);
 }
+/* 목록 카드와 같은 hover: 틀은 그대로, 사진만 커진다 (배율과 시간도 카드와 같은 값을 쓴다).
+   슬라이드가 아니라 안의 사진에 건다 → 슬라이드가 옆으로 넘어가는 움직임(transform)과 서로 건드리지 않는다.
+   보이는 슬라이드(is-active)에만 건다 → 넘어가며 사라지는 슬라이드의 사진은 커지지 않고 원래 크기로 돌아간다. */
+.banner__slide .thumb-img { transition: scale var(--dur-zoom) var(--ease-enter); }
+@media (hover: hover) and (pointer: fine) {
+  .banner__slide.is-active:hover .thumb-img { scale: var(--thumb-zoom); }
+}
 .banner__controls { display: flex; align-items: center; justify-content: space-between; }
 .banner__dots { display: flex; align-items: center; gap: var(--space-4); }
 .banner__dot {
@@ -800,7 +838,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .banner__arrow {
   width: 40px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer;
   border-radius: 50%;
-  transition: filter 150ms ease;
+  transition: filter 150ms ease, scale var(--dur-press) var(--ease-enter);
 }
 @media (hover: hover) and (pointer: fine) {
   .banner__arrow:hover { filter: brightness(0.94); }   /* 회색 원이 살짝 진해진다 */
@@ -808,6 +846,9 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 
 /* ============================================================ 02 상세 */
 .detail { display: flex; flex-direction: column; gap: var(--space-50); }
+/* 글을 불러오는 동안에는 "0"이나 빈 제목 대신 사진 자리만 보이고, 다 불러오면 한 번에 나타난다 */
+.detail > * { transition: opacity var(--dur-page) ease; }
+.detail[aria-busy="true"] > :not(.back-link, .detail__thumb) { opacity: 0; }
 .back-link { font-size: var(--font-size-16); font-weight: 500; color: var(--color-text-sub); transition: color 150ms ease; }
 @media (hover: hover) and (pointer: fine) {
   .back-link:hover { color: var(--color-text-primary); }
@@ -849,7 +890,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   font-weight: 500;
   font-variant-numeric: tabular-nums;   /* 22 → 23처럼 숫자가 바뀌어도 버튼 폭이 흔들리지 않게 */
   cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease;
+  transition: border-color 150ms ease, color 150ms ease, scale var(--dur-press) var(--ease-enter);
 }
 .like-btn img { width: 20px; height: 20px; }
 @media (hover: hover) and (pointer: fine) {
@@ -857,7 +898,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   .like-btn.is-liked:hover { border-color: var(--color-border-danger-soft); }
 }
 /* 좋아요를 누른 순간: 하트가 1.25배로 톡 커졌다 제자리로 (300ms, 처음이 빠른 곡선) */
-#like-icon.is-popping { animation: heart-pop 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+#like-icon.is-popping { animation: heart-pop 300ms var(--ease-enter); }
 @keyframes heart-pop { 40% { transform: scale(1.25); } }
 /* 누른 상태는 빨강: 초록(mainColor)은 버튼·링크 같은 '할 수 있는 동작' 색이라, 이미 누른 하트와 구분되게 한다 */
 .like-btn.is-liked { border-color: var(--color-icon-like); color: var(--color-icon-like); }
@@ -874,6 +915,8 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   border: 1px solid var(--color-brand-primary);
   border-radius: var(--radius-lg);
 }
+/* AI가 만든 내용이 도착한 순간: 상자와 제목은 그대로 두고 안의 내용만 나타난다 (AI 요약, AI 검토) */
+.is-revealed > :not(.ai-box__title, .review-panel__title) { animation: content-in var(--dur-enter) var(--ease-enter); }
 .ai-box__text.is-sub { color: var(--color-text-sub); }
 .ai-box.fail { gap: 0; padding: 26px; background: var(--color-bg-surface); border-color: var(--color-border-default); }
 .ai-box__note { font-size: var(--font-size-14); line-height: 1.5; color: var(--color-text-sub); }   /* 다시 요약하다 실패했을 때 */
@@ -908,7 +951,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
    → 글자·구분선은 그대로 두고, 뒤에 깔린 가상 요소만 좌우로 16px씩 더 넓게 그린다(left/right: -16px).
      아래는 1px 남겨서 구분선을 덮지 않는다. 사라질 때는 opacity만 바꿔서 GPU로 부드럽게 처리된다. */
 .comment { position: relative; isolation: isolate; }   /* isolation: 가상 요소(z-index -1)가 댓글 뒤·페이지 앞에 깔리게 */
-.comment.is-new { animation: comment-in 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+.comment.is-new { animation: comment-in 250ms var(--ease-enter); }
 .comment.is-new::before {
   content: "";
   position: absolute;
@@ -930,6 +973,11 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .link-row { display: flex; align-items: flex-end; gap: var(--space-8); }
 .link-row .field { flex: 1; }
 /* 초안을 채운 뒤의 안내 (Figma 03-1 aiDraftNotice) */
+/* AI 초안이 채운 칸: 초록이 잠깐 켜졌다 1.4초에 걸쳐 사라져 "어디를 채웠는지" 보인다. 위에서부터 0.05초씩 차례로(--i).
+   글자는 바로 읽을 수 있어야 해서 0.2초 만에 나타난다. */
+.field.is-filled .field__box { animation: field-text 200ms ease, field-glow 1400ms ease-out; animation-delay: calc(var(--i, 0) * 50ms); animation-fill-mode: backwards; }
+@keyframes field-text { from { color: transparent; } }
+@keyframes field-glow { from { background-color: color-mix(in srgb, var(--color-brand-primary) 20%, var(--color-bg-surface)); } }
 .draft-notice { padding: 10px 14px; border-radius: var(--radius-md); background: var(--color-brand-subtle); color: var(--color-brand-strong); font-size: var(--font-size-14); font-weight: 500; word-break: keep-all; }
 .thumb-group { display: flex; flex-direction: column; gap: var(--space-12); }
 .thumb-preview { display: flex; flex-direction: column; gap: var(--space-8); }
@@ -981,9 +1029,10 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .search { display: flex; flex-direction: column; align-items: center; gap: var(--space-100); }
 .search > * { width: 100%; }
 .search-header { display: flex; flex-direction: column; gap: var(--space-24); }
-.search-bar { display: flex; align-items: flex-end; gap: var(--space-12); }
-.search-bar .field__box { flex: 1; }
-.search-bar__btn { padding-bottom: 5px; }
+.search-bar { display: flex; gap: var(--space-12); }   /* 돌아가기 버튼은 검색 칸과 높이가 같다 (flex 기본값 stretch) */
+.search-field { position: relative; flex: 1; }
+.search-field__icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); opacity: 0.55; pointer-events: none; }
+.search-field .field__box { padding-left: 50px; }
 .filters { display: flex; align-items: center; gap: var(--space-8); flex-wrap: wrap; }
 .filters__label { width: 48px; font-size: var(--font-size-16); font-weight: 500; }
 
@@ -1001,7 +1050,7 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
   border: 1px solid var(--color-border-control);
   color: var(--color-text-body);   /* 예전 #444 → 본문 회색으로 통일 */
 }
-.filter-chip { transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease; }
+.filter-chip { transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, scale var(--dur-press) var(--ease-enter); }
 @media (hover: hover) and (pointer: fine) {
   .filter-chip:hover { border-color: var(--color-brand-primary); }
 }
@@ -1026,10 +1075,34 @@ textarea.field__box { height: 140px; resize: vertical; line-height: 1.5; }
 .empty-state__text { font-size: var(--font-size-16); color: var(--color-text-sub); }
 .empty-state .btn { margin-top: 8px; }
 
+/* ============================================================ 움직임: 모든 화면 공통 */
+/* 누름 반응: 누르는 순간 바로(0ms) 살짝 작아지고, 떼면 0.14초에 걸쳐 돌아온다.
+   왜 transform이 아니라 scale 속성인가: 태그 칩처럼 이미 transform으로 움직이는 요소와 부딪히지 않는다. */
+:root { --press: 0.97; }
+:is(.btn, .like-btn, .filter-chip, .suggest-chip, .chat-new, .chat-close, .banner__arrow, .ai-fab, a.pager__btn, .tag-input__chip):active:not(:disabled) {
+  scale: var(--press);
+  transition-duration: 0ms;
+}
+.suggest-chip, a.pager__btn { transition: background-color 150ms ease, scale var(--dur-press) var(--ease-enter); }
+.tag-input__chip { transition: scale var(--dur-press) var(--ease-enter); }
+
+/* 목록에서 페이지 번호를 눌렀을 때만 (list.js, search.js). 입력하면서 바뀌는 검색 결과는 움직이지 않는다 */
+.card-grid.is-paging { animation: content-in var(--dur-enter) var(--ease-enter); }
+
+/* 화면 이동: 서버가 새 페이지를 보내는 방식 그대로, 브라우저가 이전 화면과 새 화면을 겹쳐 넘겨 준다.
+   켜는 규칙(@view-transition)은 base.html에 있다. 지원하지 않는 브라우저에서는 무시하고 예전처럼 바로 바뀐다. JS도 라이브러리도 필요 없다.
+   이름을 따로 붙인 탑바·AI 버튼·챗봇은 본문과 섞여 흐려지지 않고 제자리에 남는다. */
+.topbar { view-transition-name: topbar; }
+.ai-fab { view-transition-name: ai-fab; }
+.chat-panel { view-transition-name: chat-panel; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--dur-page); animation-timing-function: ease; }
+
 /* ============================================================ 동작 줄이기 (파일 맨 끝에 둬야 위 규칙들을 덮어쓴다)
    OS에서 "동작 줄이기"를 켠 사용자: 위치·크기가 움직이는 효과(튀어나옴·내려옴·올라옴)는 끈다.
    색이 바뀌는 피드백(hover 색, 새 댓글 강조색)은 움직임이 아니라서 남긴다. */
 @media (prefers-reduced-motion: reduce) {
+  :root { --press: none; --thumb-zoom: none; }        /* 버튼·사진 크기는 그대로, 색만 바뀐다 */
+  .ai-fab img { rotate: none !important; scale: none !important; }   /* 돌지 않고 투명도만 */
   .tag-input__chip.is-entering, #like-icon.is-popping, .chat-panel, .chat-dots span, .skeleton, .btn.is-loading img, .step.is-running .step__icon { animation: none; }
   .comment.is-new { animation: none; }   /* 올라오는 움직임만 끄고, 배경 강조(::before)는 그대로 둔다 */
 }
