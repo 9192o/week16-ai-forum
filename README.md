@@ -1,9 +1,9 @@
 # AI 게시판 도우미
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/cover-dark.png">
   <img src="images/cover.png" alt="정글 포트폴리오, AI 게시판 도우미. 게시판에 근거가 있을 때만 답합니다. 류선우, 크래프톤 정글 16주차. 질문 말풍선에 나침반이 그려진 답 말풍선이 겹쳐 있다" width="100%">
-</picture>
+</picture></p>
 
 > 크래프톤 정글 16주차 과제 · 류선우
 >
