@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import sys
 from datetime import date
 from time import perf_counter
@@ -58,6 +59,8 @@ def search_posts(args: SearchPostsInput) -> PostList:
 
 
 def get_post(args: PostIdInput) -> PostDetail:
+    if args.post_id > 2**63 - 1:
+        raise ToolFailure("post_not_found", "해당 게시글을 찾을 수 없습니다.")
     with connect_db() as conn:
         conn.execute("BEGIN")
         post = load_post_detail(conn, args.post_id)
@@ -151,6 +154,8 @@ async def call_tool(name: str, arguments: dict) -> CallToolResult:
 
 
 async def main() -> None:
+    # The SDK's unknown-tool warning would log the untrusted name before our handler runs.
+    logging.getLogger("mcp.server.lowlevel.server").setLevel(logging.ERROR)
     async with stdio_server() as (read, write):
         await server.run(read, write, server.create_initialization_options())
 

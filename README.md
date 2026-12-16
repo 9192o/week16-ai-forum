@@ -8,6 +8,8 @@ Day 1 게시판 구현과 통합 검증을 마쳤다. 목록에서 제목·본�
 
 RAG는 게시글·댓글 벡터 인덱스를 자동 갱신한다. 상단 **게시판 도우미** 버튼을 눌러 모달을 열면 유사 글 검색과 질의응답을 실행하고 발췌의 원문을 열 수 있다. 의미 검색 인덱스가 준비 중이거나 임베딩 서버에 일시 장애가 발생하면 키워드 검색으로 전환한다. 질의응답은 한국어 답변과 항목별 원문 인용을 표시하고 부분 답변과 근거 부족을 구분한다. [RAG 진행 상황](docs/FEATURES_RAG.md#구현-티켓) · [검색·질의응답 품질 검증](docs/rag-evaluation/README.md)
 
+Day 4 MCP 도구 6개를 구현하고 로컬 `stdio` 검증을 마쳤다. 도구는 게시글 검색·조회, 스레드 요약, 태그 추천, 중복 탐지, 초안 생성을 제공한다. [도구 명세·실행·검증 결과](docs/FEATURES_MCP.md)
+
 ## Docker Compose로 실행
 
 Windows에서는 Docker Desktop의 WSL 2 Linux 엔진과 NVIDIA GPU가 필요하다. 레포의 `models/`에 `Qwen3-Embedding-4B-Q4_K_M.gguf`와 `EXAONE-3.5-2.4B-Instruct-Q4_K_M.gguf`를 둔다. 모델 다운로드는 [로컬 모델 서버 실행](docs/FEATURES_RAG.md#로컬-모델-서버-실행)을 참고한다. 기존 로컬 모델 서버나 GPU를 사용 중인 프로그램을 종료하면 두 모델에 VRAM을 확보할 수 있다. [Docker Desktop GPU 지원](https://docs.docker.com/desktop/features/gpu/)
@@ -58,7 +60,7 @@ Windows 외 환경에서는 `npm.cmd` 대신 `npm`을 사용한다.
 | 주소 | 용도 |
 | --- | --- |
 | `http://127.0.0.1:5173/` | 시작 화면에서 API와 SQLite 연결 상태 확인 |
-| `http://127.0.0.1:8000/docs` | FastAPI Swagger UI. `RAG`에서 유사 게시글 검색과 근거 기반 질의응답을 실행하고 응답 예시를 확인할 수 있다. |
+| `http://127.0.0.1:8000/docs` | FastAPI Swagger UI. 게시판·RAG API를 실행하고 MCP 도구 목록과 `stdio` 연결 방법을 확인할 수 있다. |
 | `http://127.0.0.1:8000/api/health` | 백엔드와 SQLite 연결 확인 |
 
 Vite는 `/api` 요청을 백엔드로 전달한다. 프런트엔드 타입 검사와 빌드는 `frontend/`에서 `npm.cmd run build`로 실행한다.

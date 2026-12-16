@@ -3,6 +3,7 @@ from urllib.parse import urljoin
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.mcp_server import TOOLS
 
 
 def test_swagger_loads_christmas_stylesheet_behind_a_prefix():
@@ -23,3 +24,11 @@ def test_swagger_loads_christmas_stylesheet_behind_a_prefix():
     schema_paths = client.get("/forum/openapi.json").json()["paths"]
     assert "/api/rag/ask" in schema_paths
     assert all(not path.startswith("/docs") for path in schema_paths)
+
+
+def test_swagger_documents_the_stdio_tool_catalog():
+    schema = TestClient(app).get("/openapi.json").json()
+    description = schema["info"]["description"]
+    assert "`stdio`" in description and "python -m app.mcp_server" in description
+    assert all(f"| `{name}` |" in description for name in TOOLS)
+    assert all(not path.startswith("/api/mcp") for path in schema["paths"])

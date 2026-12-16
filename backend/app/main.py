@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .db import connect_db
+from .mcp_server import TOOLS
 from .rag_index import run_index_worker
 from .routers.comments import router as comments_router
 from .routers.posts import router as posts_router
@@ -29,7 +30,22 @@ async def lifespan(_app: FastAPI):
         await worker
 
 
-app = FastAPI(title="AI Forum API", lifespan=lifespan, docs_url=None)
+app = FastAPI(
+    title="AI Forum API",
+    description=(
+        "게시글·댓글 CRUD, 유사 글 검색, 근거 기반 질의응답을 제공하는 API입니다.\n\n"
+        "### MCP 도구\n\n"
+        "MCP 클라이언트에서 `backend/`를 작업 디렉터리로 지정하고 "
+        "`uv run --no-sync python -m app.mcp_server`를 실행해 `stdio`로 연결합니다. "
+        "게시판과 RAG HTTP 요청은 아래 Swagger에서 실행할 수 있습니다.\n\n"
+        "| 도구 | 역할 |\n| --- | --- |\n"
+        + "\n".join(f"| `{name}` | {description} |" for name, (_, _, _, description) in TOOLS.items())
+        + "\n\nMCP 요청 예시 · `get_post`에 `{\"post_id\": 250}`를 전달하면 "
+        "게시글과 댓글을 조회합니다. 글이 없으면 `post_not_found` 오류를 반환합니다."
+    ),
+    lifespan=lifespan,
+    docs_url=None,
+)
 app.include_router(posts_router)
 app.include_router(comments_router)
 app.include_router(rag_router)

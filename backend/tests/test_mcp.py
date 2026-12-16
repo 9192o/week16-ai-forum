@@ -88,6 +88,7 @@ def test_read_tools_over_stdio(forum_db, tmp_path):
             assert (await success(session, "get_post", {"post_id": 2}))["comments"] == []
 
             await failure(session, "get_post", {"post_id": 99}, "post_not_found")
+            await failure(session, "get_post", {"post_id": 2**63}, "post_not_found")
             await failure(session, "get_post", {"post_id": "1"}, "invalid_input")
             await failure(session, "get_post", {"post_id": 0}, "invalid_input")
             await failure(session, "search_posts", {"limit": 21}, "invalid_input")
@@ -96,13 +97,15 @@ def test_read_tools_over_stdio(forum_db, tmp_path):
             await failure(session, "search_posts", {
                 "start_date": "2026-12-02", "end_date": "2026-12-01",
             }, "invalid_input")
+            await failure(session, "unregistered-user-input", {}, "invalid_input")
 
     asyncio.run(check())
     entries = [json.loads(line) for line in logs.read_text(encoding="utf-8").splitlines()]
-    assert len(entries) == 12
+    assert len(entries) == 14
     assert entries[0].keys() == {"tool", "success", "elapsed_ms"}
     assert entries[-1].keys() == {"tool", "success", "elapsed_ms", "code"}
     assert entries[-1]["code"] == "invalid_input"
+    assert entries[-1]["tool"] == "<unknown>"
 
 
 def test_retrieval_fallback_over_stdio(forum_db, tmp_path):
